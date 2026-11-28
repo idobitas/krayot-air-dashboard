@@ -336,5 +336,11 @@ ok(!/st\.pm25_max24h \|\| 18/.test(appSrc), 'no fake PM2.5 = 18 in the wind risk
   ok(/\$\{escHtml\(f\.dt\)\}/.test(appSrc) && /f\.reasons\.map\(escHtml\)/.test(appSrc), 'dev scanner escapes file text');
 }
 
+// v3.5.15: 12-h wind strip
+ok(htmlSrc.includes('🌬️ מתי הרוח תנקה את האוויר? (12 שעות קדימה)') && htmlSrc.includes('id="airingSummary"') && !/מתי כדאי לאוורר/.test(htmlSrc + appSrc), 'airing strip heading + summary line');
+ok(/const rangeOf = g => `\$\{g\.slots\[0\]\.time\}–\$\{nextHour/.test(appSrc) && !/g\.slots\.length > 1 \? /.test(appSrc), 'every tile label is a range (no bare single hour)');
+ok(/'⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות'/.test(appSrc) && /'✓ רוח טובה לפיזור צפויה ב-'/.test(appSrc), 'summary texts for good / no good hours');
+ok(/low: \['פיזור טוב', '[^']+', '✓'\]/.test(appSrc) && /med: \['רוח חלשה', '[^']+', '⚠'\]/.test(appSrc) && /high: \['עשן מהמזרח', '[^']+', '✕'\]/.test(appSrc), 'status icons ✓ / ⚠ / ✕ per tile');
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

@@ -1088,28 +1088,38 @@
       const st = STATIONS_DATA.find(s => s.id === APP_STATE.selectedStationId) || STATIONS_DATA[0];
       const fc = fcFor(st.id);
       if (!fc || !fc.length) return;
+      // [label, tile classes, status icon] — the icon carries the status, not only the background tint
       const S = {
-        low: ['פיזור טוב', 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'],
-        med: ['רוח חלשה', 'bg-orange-500/15 border-orange-500/40 text-orange-200'],
-        high: ['עשן מהמזרח', 'bg-rose-500/20 border-rose-500/50 text-rose-200'],
-        na: ['אין נתון רוח', 'bg-slate-800 border-slate-700 text-slate-300']
+        low: ['פיזור טוב', 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200', '✓'],
+        med: ['רוח חלשה', 'bg-orange-500/15 border-orange-500/40 text-orange-200', '⚠'],
+        high: ['עשן מהמזרח', 'bg-rose-500/20 border-rose-500/50 text-rose-200', '✕'],
+        na: ['אין נתון רוח', 'bg-slate-800 border-slate-700 text-slate-300', '—']
       };
       // consecutive hours with the same status become one tile ("00:00–09:00 • עשן מהמזרח")
       const groups = [];
       fc.slice(0, 12).forEach(slot => {
         const r = computeCombinedHourRisk(slot, st);
         // 'smoke from the east' only when the forecast wind actually comes from the villages' sector
-        const s = r.level === 'high' && !(slot.wd >= 30 && slot.wd <= 150) ? ['פיזור חלש', S.med[1]] : (S[r.level] || S.med);
+        const s = r.level === 'high' && !(slot.wd >= 30 && slot.wd <= 150) ? ['פיזור חלש', S.med[1], '⚠'] : (S[r.level] || S.med);
         const last = groups[groups.length - 1];
         if (last && last.s[0] === s[0]) last.slots.push(slot); else groups.push({ s, slots: [slot] });
       });
       const nextHour = t => String((parseInt(t, 10) + 1) % 24).padStart(2, '0') + ':00';
+      // every tile is a range, even a single hour ("10:00–11:00", never a bare "10:00")
+      const rangeOf = g => `${g.slots[0].time}–${nextHour(g.slots[g.slots.length - 1].time)}`;
+      const sumEl = document.getElementById('airingSummary');
+      if (sumEl) {
+        const good = groups.filter(g => g.s[0] === S.low[0]);
+        sumEl.className = 'text-[13px] font-bold ' + (good.length ? 'text-emerald-300' : 'text-amber-300');
+        sumEl.innerHTML = good.length
+          ? '✓ רוח טובה לפיזור צפויה ב-' + good.slice(0, 2).map(g => `<bdi dir="ltr">${rangeOf(g)}</bdi>`).join(', ')
+          : '⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות';
+      }
       el.innerHTML = groups.map(g => {
-        const a = g.slots[0], z = g.slots[g.slots.length - 1];
-        const range = g.slots.length > 1 ? `${a.time}–${nextHour(z.time)}` : a.time;
-        return `<div class="snap-start shrink-0 min-w-[92px] rounded-xl border px-2.5 py-1.5 text-center ${g.s[1]}">
-          <div class="mono text-xs font-bold" dir="ltr">${range}</div>
-          <div class="text-[13px] font-extrabold mt-0.5">${g.s[0]}</div>
+        const a = g.slots[0];
+        return `<div class="airing-tile snap-start shrink-0 min-w-[104px] rounded-xl border px-2.5 py-1.5 text-center ${g.s[1]}">
+          <div class="mono text-xs font-bold"><bdi dir="ltr">${rangeOf(g)}</bdi></div>
+          <div class="text-[13px] font-extrabold mt-0.5"><span class="airing-icon" aria-hidden="true">${g.s[2]}</span> ${g.s[0]}</div>
           ${a.wd == null ? '' : `<div class="text-[10px]"><span style="display:inline-block;transform:rotate(${(a.wd + 180) % 360}deg)">↑</span> רוח מ${degToCompassHe(a.wd)}</div>`}
         </div>`;
       }).join('');

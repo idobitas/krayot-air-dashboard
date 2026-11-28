@@ -274,6 +274,37 @@ function fontAudit() {
   ok(r2.trendMsg && r2.pmLabel && r2.noProfile, 'trend shows real data only (message when too few hours, PM label)');
   ok(r2.monthly, 'monthly trend loads the archive_YYYY_MM.json files');
 
+  // v3.5.15: 12-h wind strip — summary line, uniform ranges, status icons (forced forecasts)
+  const air = await page.evaluate(async () => {
+    const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId), keepFc = WIND_FC_BY_STATION[st.id];
+    const keepPm = st.metrics.PM25 ? st.metrics.PM25.hourly : undefined;
+    const slots = (mk) => Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ...mk(i) }));
+    const read = () => { const el = document.getElementById('airingStrip'), sum = document.getElementById('airingSummary');
+      const tiles = [...el.querySelectorAll('.airing-tile')];
+      return { sum: sum.textContent.trim(), sumLtr: sum.querySelectorAll('bdi[dir="ltr"]').length,
+        ranges: tiles.map(t => (t.querySelector('bdi[dir="ltr"]') || {}).textContent), icons: tiles.map(t => (t.querySelector('.airing-icon') || {}).textContent),
+        iconPx: Math.min(...tiles.map(t => parseFloat(getComputedStyle(t.querySelector('.airing-icon')).fontSize))) }; };
+    // all-red: east wind, weak, high particles -> every hour "smoke from the east"
+    if (st.metrics.PM25) st.metrics.PM25.hourly = 40; else st.metrics.PM25 = { hourly: 40 };
+    WIND_FC_BY_STATION[st.id] = slots(() => ({ ws: 1, wd: 100, gust: 0 })); renderAiringStrip();
+    const red = read();
+    // mixed: 1 good single hour in the middle
+    WIND_FC_BY_STATION[st.id] = slots(i => i === 5 ? { ws: 6, wd: 270, gust: 9 } : { ws: 1, wd: 100, gust: 0 }); renderAiringStrip();
+    const mix = read();
+    // all good
+    st.metrics.PM25.hourly = 5; WIND_FC_BY_STATION[st.id] = slots(() => ({ ws: 6, wd: 270, gust: 9 })); renderAiringStrip();
+    const green = read();
+    if (keepPm === undefined) delete st.metrics.PM25; else st.metrics.PM25.hourly = keepPm;
+    WIND_FC_BY_STATION[st.id] = keepFc; renderAiringStrip();
+    return { red, mix, green };
+  });
+  const RANGE = /^\d\d:\d\d–\d\d:\d\d$/;
+  ok(air.red.sum === '⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות' && air.red.icons.every(x => x === '✕'), `all-red 12 h -> "no good hours" summary + ✕ tiles (${JSON.stringify(air.red)})`);
+  ok(air.mix.sum.startsWith('✓ רוח טובה לפיזור צפויה ב-') && air.mix.sumLtr === 1 && air.mix.icons.includes('✓') && air.mix.icons.includes('✕'), `mixed -> ✓ summary with an LTR range (${air.mix.sum})`);
+  ok([air.red, air.mix, air.green].every(x => x.ranges.length && x.ranges.every(r => RANGE.test(r))) && air.mix.ranges.includes('13:00–14:00'), `every tile is an HH:MM–HH:MM range, single hours too (${air.mix.ranges})`);
+  ok(air.green.sum === '✓ רוח טובה לפיזור צפויה ב-08:00–20:00' && air.green.icons.every(x => x === '✓'), `all-green summary (${air.green.sum})`);
+  ok([air.red, air.mix, air.green].every(x => x.iconPx >= 12), 'status icons >= 12px');
+
   // one "last hour": card / buttons / MOEP summary read rolling.hourly, same as the detector
   const roll = await page.evaluate(() => { const bad = []; let n = 0;
     STATIONS_DATA.forEach(st => { const h = st.live && st.live.rolling && st.live.rolling.hourly; if (!h) return;
@@ -338,6 +369,9 @@ function fontAudit() {
     const navBtn = lp.locator(`nav[aria-label="ניווט מובייל"] [data-tab="${tab}"]`);
     if (await navBtn.count()) await navBtn.first().click(); else await lp.evaluate(t => switchTab(t), tab);
     await lp.waitForTimeout(600);
+    if (tab === 'matrix') await lp.evaluate(() => { const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId);
+      WIND_FC_BY_STATION[st.id] = Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ws: i % 3 ? 1 : 6, wd: i % 3 ? 100 : 270, gust: 0 }));
+      renderAiringStrip(); });
     const r = await lp.evaluate(audit, { banned: [] });
     ok(!r.overflow, `light/${tab}: no horizontal overflow ${r.overflow || ''}`);
     ok(!r.clipped.length, `light/${tab}: no clipped controls → ${r.clipped.slice(0, 6).join(' | ')}`);
