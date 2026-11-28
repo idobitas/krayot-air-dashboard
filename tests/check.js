@@ -342,5 +342,9 @@ ok(/const rangeOf = g => `\$\{g\.slots\[0\]\.time\}–\$\{nextHour/.test(appSrc)
 ok(/'⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות'/.test(appSrc) && /'✓ רוח טובה לפיזור צפויה ב-'/.test(appSrc), 'summary texts for good / no good hours');
 ok(/low: \['פיזור טוב', '[^']+', '✓'\]/.test(appSrc) && /med: \['רוח חלשה', '[^']+', '⚠'\]/.test(appSrc) && /high: \['עשן מהמזרח', '[^']+', '✕'\]/.test(appSrc), 'status icons ✓ / ⚠ / ✕ per tile');
 
+// v3.5.16 polish
+ok(appSrc.includes('רוח חלשה בשעות הקרובות – פיזור אוויר איטי') && !appSrc.includes('הזיהום מתפזר לאט'), 'trapped-air note does not imply active pollution');
+ok(/<span class="wind-tag-text">🧭 רוח מ/.test(appSrc), 'wind badge text sits in one inline span (spacing kept)');
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

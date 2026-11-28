@@ -1168,7 +1168,7 @@
       const dayWord = gw => !gw.date ? '' : (gw.date === todayDM ? 'היום' : 'מחר');
       const becauseTxt = (g.because || '').replace(/^בגלל: (?:🚨|💨) (?:ייתכן ריח חריף|סבירות גבוהה מאוד לריח חריף) \/ עשן (?:\(גלאי השעה המתגלגלת\) )?ב/, '📍 נמדד ב');
       const because = becauseTxt ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">${becauseTxt}</div>` : '';
-      const trapNote = lvl === 0 && g.trapped ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">🌬️ רוח חלשה בשעות הקרובות – הזיהום מתפזר לאט</div>` : '';
+      const trapNote = lvl === 0 && g.trapped ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי</div>` : '';
       const winkNote = g.wink ? `<div class="mt-1.5 text-xs sm:text-sm opacity-90 italic">${g.wink}</div>` : '';
       const avg = winkNote + trapNote + (g.avg24 ? `<div class="mt-1.5 text-xs sm:text-sm opacity-90">ℹ️ ${g.avg24}</div>` : '');
       const when = lvl > 0 && g.goodWindow ? `<div class="text-sm mt-1">🌬️ צפוי פיזור טוב יותר החל מ-<strong>${dayWord(g.goodWindow)} בשעה <bdi class="mono">${g.goodWindow.time}</bdi></strong></div>` : '';
@@ -1177,7 +1177,7 @@
       const wSrc = (st.last30m && st.last30m.windDir != null) ? [st.last30m.windDir, st.last30m.windSpeed, '']
         : (kb && kb.last30m && kb.last30m.windDir != null) ? [kb.last30m.windDir, kb.last30m.windSpeed, ' • קריית אתא']
         : (fcFor(st.id) && fcFor(st.id)[0] && fcFor(st.id)[0].wd != null) ? [fcFor(st.id)[0].wd, fcFor(st.id)[0].ws, ' • תחזית'] : null;
-      const windTag = wSrc ? `<span class="inline-flex items-center min-h-[42px] px-3 rounded-full text-[13px] font-bold bg-black/25 border border-white/15">🧭 רוח מ${degToCompassHe(wSrc[0])} · <bdi dir="ltr">${Math.round(wSrc[0])}°</bdi>${wSrc[1] != null ? ' · <bdi dir="ltr">' + Number(wSrc[1]).toFixed(1) + '</bdi> מ/ש' : ''}${wSrc[2]}</span>` : '';
+      const windTag = wSrc ? `<span class="inline-flex items-center min-h-[42px] px-3 rounded-full text-[13px] font-bold bg-black/25 border border-white/15"><span class="wind-tag-text">🧭 רוח מ${degToCompassHe(wSrc[0])} · <bdi dir="ltr">${Math.round(wSrc[0])}°</bdi>${wSrc[1] != null ? ' · <bdi dir="ltr">' + Number(wSrc[1]).toFixed(1) + '</bdi> מ/ש' : ''}${wSrc[2]}</span></span>` : '';
       const upd = st.live && st.live.measuredAt ? new Date(st.live.measuredAt).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }) : '';
       el.className = 'rounded-3xl border-2 px-5 py-4 shadow-xl ' + L.cls;
       el.innerHTML = `<div class="flex items-center gap-3">

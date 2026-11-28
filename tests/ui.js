@@ -305,6 +305,10 @@ function fontAudit() {
   ok(air.green.sum === '✓ רוח טובה לפיזור צפויה ב-08:00–20:00' && air.green.icons.every(x => x === '✓'), `all-green summary (${air.green.sum})`);
   ok([air.red, air.mix, air.green].every(x => x.iconPx >= 12), 'status icons >= 12px');
 
+  // v3.5.16: wind badge renders "141° · 0.2 מ/ש" with real spaces (flex must not swallow them)
+  const wtag = await page.evaluate(() => { const t = document.querySelector('#decisionCard .wind-tag-text'); return t ? t.innerText.replace(/\s+/g, ' ').trim() : null; });
+  ok(!wtag || (/\d+° · \d+(\.\d)? מ\/ש/.test(wtag) || /\d+°( · |$)/.test(wtag)) && !/°·|·\d/.test(wtag), `wind badge spacing (${wtag})`);
+
   // one "last hour": card / buttons / MOEP summary read rolling.hourly, same as the detector
   const roll = await page.evaluate(() => { const bad = []; let n = 0;
     STATIONS_DATA.forEach(st => { const h = st.live && st.live.rolling && st.live.rolling.hourly; if (!h) return;
