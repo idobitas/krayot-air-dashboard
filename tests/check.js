@@ -346,5 +346,8 @@ ok(/low: \['פיזור טוב', '[^']+', '✓'\]/.test(appSrc) && /med: \['רו�
 ok(appSrc.includes('רוח חלשה בשעות הקרובות – פיזור אוויר איטי') && !appSrc.includes('הזיהום מתפזר לאט'), 'trapped-air note does not imply active pollution');
 ok(/<span class="wind-tag-text">🧭 רוח מ/.test(appSrc), 'wind badge text sits in one inline span (spacing kept)');
 
+// v3.5.17: field-delay note under the hero "עודכן" line
+ok(appSrc.includes('<div class="delay-note text-[12px] font-semibold mt-1 leading-snug">⏱️ עדכון בדיליי טבעי של כ-<bdi dir="ltr">20–60</bdi> דק\' מהשטח</div>'), 'hero card: delay note (12px, LTR range)');
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

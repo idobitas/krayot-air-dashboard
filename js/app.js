@@ -1193,6 +1193,7 @@
           ${windTag}
           <span class="text-[13px]">${upd ? 'עודכן ' + upd + ' • ' : ''}${st.shortName}</span>
         </div>
+        <div class="delay-note text-[12px] font-semibold mt-1 leading-snug">⏱️ עדכון בדיליי טבעי של כ-<bdi dir="ltr">20–60</bdi> דק' מהשטח</div>
         <div class="mt-2">${reportButtons(!!g.smoke || /^(🚨|💨)/.test(g.area))}</div>`;
       isolateLtr(el);
     }

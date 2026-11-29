@@ -305,6 +305,14 @@ function fontAudit() {
   ok(air.green.sum === '✓ רוח טובה לפיזור צפויה ב-08:00–20:00' && air.green.icons.every(x => x === '✓'), `all-green summary (${air.green.sum})`);
   ok([air.red, air.mix, air.green].every(x => x.iconPx >= 12), 'status icons >= 12px');
 
+  // v3.5.17: field-delay note under "עודכן HH:MM • station" (contrast is covered by the AA audit of #decisionCard)
+  const dn = await page.evaluate(() => { const n = document.querySelector('#decisionCard .delay-note'); if (!n) return null;
+    const r = n.getBoundingClientRect(), b = n.querySelector('bdi[dir="ltr"]');
+    const sibs = [...n.parentElement.children].filter(x => x !== n && x.getBoundingClientRect().height > 0).map(x => x.getBoundingClientRect());
+    return { text: n.textContent.replace(/\s+/g, ' ').trim(), px: parseFloat(getComputedStyle(n).fontSize), ltr: b && b.textContent,
+      inside: r.left >= -0.5 && r.right <= window.innerWidth + 0.5, overlap: sibs.some(q => r.top < q.bottom - 0.5 && r.bottom > q.top + 0.5 && r.left < q.right && r.right > q.left) }; });
+  ok(dn && dn.text === "⏱️ עדכון בדיליי טבעי של כ-20–60 דק' מהשטח" && dn.ltr === '20–60' && dn.px >= 12 && dn.inside && !dn.overlap, `dark: hero delay note 12px+, LTR range, no overlap at 390px (${JSON.stringify(dn)})`);
+
   // v3.5.16: wind badge renders "141° · 0.2 מ/ש" with real spaces (flex must not swallow them)
   const wtag = await page.evaluate(() => { const t = document.querySelector('#decisionCard .wind-tag-text'); return t ? t.innerText.replace(/\s+/g, ' ').trim() : null; });
   ok(!wtag || (/\d+° · \d+(\.\d)? מ\/ש/.test(wtag) || /\d+°( · |$)/.test(wtag)) && !/°·|·\d/.test(wtag), `wind badge spacing (${wtag})`);
@@ -376,6 +384,13 @@ function fontAudit() {
     if (tab === 'matrix') await lp.evaluate(() => { const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId);
       WIND_FC_BY_STATION[st.id] = Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ws: i % 3 ? 1 : 6, wd: i % 3 ? 100 : 270, gust: 0 }));
       renderAiringStrip(); });
+    if (tab === 'matrix') { const ldn = await lp.evaluate(() => { const n = document.querySelector('#decisionCard .delay-note'); if (!n) return null;
+    const r = n.getBoundingClientRect(), b = n.querySelector('bdi[dir="ltr"]');
+    const sibs = [...n.parentElement.children].filter(x => x !== n && x.getBoundingClientRect().height > 0).map(x => x.getBoundingClientRect());
+    return { text: n.textContent.replace(/\s+/g, ' ').trim(), px: parseFloat(getComputedStyle(n).fontSize), ltr: b && b.textContent,
+      inside: r.left >= -0.5 && r.right <= window.innerWidth + 0.5, overlap: sibs.some(q => r.top < q.bottom - 0.5 && r.bottom > q.top + 0.5 && r.left < q.right && r.right > q.left) }; });
+  ok(ldn && ldn.text === "⏱️ עדכון בדיליי טבעי של כ-20–60 דק' מהשטח" && ldn.ltr === '20–60' && ldn.px >= 12 && ldn.inside && !ldn.overlap, `light: hero delay note 12px+, LTR range, no overlap at 390px (${JSON.stringify(ldn)})`);
+    }
     const r = await lp.evaluate(audit, { banned: [] });
     ok(!r.overflow, `light/${tab}: no horizontal overflow ${r.overflow || ''}`);
     ok(!r.clipped.length, `light/${tab}: no clipped controls → ${r.clipped.slice(0, 6).join(' | ')}`);
