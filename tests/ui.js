@@ -315,6 +315,20 @@ function fontAudit() {
   ok(disp.win.n === 1 && disp.win.all === 1 && disp.win.t[0] === '🌬️ רוח חלשה כרגע – פיזור טוב יותר צפוי מהיום ב-13:00' && disp.win.ltr[0] === '13:00' && disp.win.px >= 12, `window in 12 h -> one merged line (${JSON.stringify(disp.win)})`);
   ok(disp.none.n === 1 && disp.none.all === 1 && disp.none.t[0] === '🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי', `no window -> slow-dispersion line only (${JSON.stringify(disp.none)})`);
   ok(disp.far.n === 1 && disp.far.t[0].includes('פיזור אוויר איטי'), `window beyond 12 h -> slow-dispersion line (${JSON.stringify(disp.far)})`);
+  // v3.5.21: Trends scanner — calm "no smoke in 24 h" card
+  await page.evaluate(() => switchTab('trends')); await page.waitForTimeout(300);
+  const q24 = await page.evaluate(async () => { const orig = FireV2B.episodes; FireV2B.episodes = () => []; renderPirateFirePanel(); FireV2B.episodes = orig;
+      const q = document.querySelector('.quiet24'); if (!q) return null;
+      const rgb = c => (c.match(/[\d.]+/g) || []).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const mix = (t, b) => { const a = t[3] == null ? 1 : t[3]; return [0, 1, 2].map(i => t[i] * a + b[i] * (1 - a)); };
+      const bgOf = el => { const st = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 4 && c[3] === 0) continue; st.push(c); if (c.length === 3 || c[3] === 1) break; }
+        let base = rgb(getComputedStyle(document.body).backgroundColor).slice(0, 3); for (let i = st.length - 1; i >= 0; i--) base = mix(st[i], base); return base; };
+      const ratio = el => { const bg = bgOf(el); let fg = rgb(getComputedStyle(el).color); if (fg.length === 4) fg = mix(fg, bg); const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+      const [t, s] = q.children; const bd = [...s.querySelectorAll('bdi[dir="ltr"]')].map(x => x.textContent);
+      return { title: t.textContent.trim(), at: bd[1], align: getComputedStyle(q).textAlign, minRatio: Math.min(ratio(t), ratio(s)), px: Math.min(parseFloat(getComputedStyle(t).fontSize), parseFloat(getComputedStyle(s).fontSize)),
+        orange: /orange/.test(q.className + q.parentElement.innerHTML.split('quiet24')[0].slice(-200)) }; });
+  ok(q24 && q24.title === '✓ לא זוהו אירועי עשן ב-24 השעות האחרונות' && /^\d\d\.\d\d, \d\d:\d\d$/.test(q24.at) && /right|start/.test(q24.align) && q24.minRatio >= 4.5 && q24.px >= 12 && !q24.orange, `dark: quiet 24 h card (green, right-aligned, LTR date, AA) ${JSON.stringify(q24)}`);
+  await page.evaluate(() => switchTab('matrix')); await page.waitForTimeout(300);
   const RANGE = /^\d\d:\d\d–\d\d:\d\d$/;
   for (const k of ['good', 'o3']) { const x = air[k];
     ok(x.neutral && x.icons.every(i => !i) && !x.sumShown && !/עשן מהמזרח|פיזור איטי/.test(x.text) && !x.cardSlow && x.compass && x.minPx >= 12,
@@ -423,6 +437,18 @@ function fontAudit() {
     return { text: n.textContent.replace(/\s+/g, ' ').trim(), px: parseFloat(getComputedStyle(n).fontSize), ltr: b && b.textContent,
       inside: r.left >= -0.5 && r.right <= window.innerWidth + 0.5, overlap: sibs.some(q => r.top < q.bottom - 0.5 && r.bottom > q.top + 0.5 && r.left < q.right && r.right > q.left) }; });
   ok(ldn && ldn.text === "⏱️ עדכון בדיליי טבעי של כ-20–60 דק' מהשטח" && ldn.ltr === '20–60' && ldn.px >= 12 && ldn.inside && !ldn.overlap, `light: hero delay note 12px+, LTR range, no overlap at 390px (${JSON.stringify(ldn)})`);
+    }
+    if (tab === 'trends') { const lq = await lp.evaluate(async () => { const orig = FireV2B.episodes; FireV2B.episodes = () => []; renderPirateFirePanel(); FireV2B.episodes = orig;
+      const q = document.querySelector('.quiet24'); if (!q) return null;
+      const rgb = c => (c.match(/[\d.]+/g) || []).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const mix = (t, b) => { const a = t[3] == null ? 1 : t[3]; return [0, 1, 2].map(i => t[i] * a + b[i] * (1 - a)); };
+      const bgOf = el => { const st = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 4 && c[3] === 0) continue; st.push(c); if (c.length === 3 || c[3] === 1) break; }
+        let base = rgb(getComputedStyle(document.body).backgroundColor).slice(0, 3); for (let i = st.length - 1; i >= 0; i--) base = mix(st[i], base); return base; };
+      const ratio = el => { const bg = bgOf(el); let fg = rgb(getComputedStyle(el).color); if (fg.length === 4) fg = mix(fg, bg); const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+      const [t, s] = q.children; const bd = [...s.querySelectorAll('bdi[dir="ltr"]')].map(x => x.textContent);
+      return { title: t.textContent.trim(), at: bd[1], align: getComputedStyle(q).textAlign, minRatio: Math.min(ratio(t), ratio(s)), px: Math.min(parseFloat(getComputedStyle(t).fontSize), parseFloat(getComputedStyle(s).fontSize)),
+        orange: /orange/.test(q.className + q.parentElement.innerHTML.split('quiet24')[0].slice(-200)) }; });
+  ok(lq && lq.title === '✓ לא זוהו אירועי עשן ב-24 השעות האחרונות' && /^\d\d\.\d\d, \d\d:\d\d$/.test(lq.at) && /right|start/.test(lq.align) && lq.minRatio >= 4.5 && lq.px >= 12 && !lq.orange, `light: quiet 24 h card (green, right-aligned, LTR date, AA) ${JSON.stringify(lq)}`);
     }
     const r = await lp.evaluate(audit, { banned: [] });
     ok(!r.overflow, `light/${tab}: no horizontal overflow ${r.overflow || ''}`);

@@ -371,5 +371,9 @@ ok(/רוח חלשה כרגע – ' : ''\}פיזור טוב יותר צפוי \$\
   const g = G.computeGuidance(st, { mode: 'target' }); ok(g && g.lvl === 1 ? g.reason === 'רמת המזהמים בשעה האחרונה מוגברת.' : true, 'amber subtitle: "מוגברת" (' + (g && g.reason) + ')'); }
 ok(!require('fs').readFileSync(require('path').join(__dirname, '../js/guidance.js'), 'utf8').includes('בשעה האחרונה גבוהה.'), 'old "גבוהה." subtitle gone');
 
+// v3.5.21: calm "no smoke in 24 h" card in the Trends scanner
+ok(!appSrc.includes('אין אירוע עשן') && appSrc.includes('✓ לא זוהו אירועי עשן ב-24 השעות האחרונות'), 'quiet card replaces the orange "אין אירוע עשן" chip');
+ok(/class="quiet24 w-full text-right[^"]*emerald/.test(appSrc) && /<bdi dir="ltr">\$\{retro\.quiet24\.at\}<\/bdi>/.test(appSrc) && /\$\{p\.day\}\.\$\{p\.month\}, \$\{p\.hour\}:\$\{p\.minute\}/.test(appSrc), 'quiet card: right-aligned, green, LTR "DD.MM, HH:MM"');
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
