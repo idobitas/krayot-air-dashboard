@@ -337,10 +337,10 @@ ok(!/st\.pm25_max24h \|\| 18/.test(appSrc), 'no fake PM2.5 = 18 in the wind risk
 }
 
 // v3.5.15: 12-h wind strip
-ok(htmlSrc.includes('🌬️ מתי הרוח תנקה את האוויר? (12 שעות קדימה)') && htmlSrc.includes('id="airingSummary"') && !/מתי כדאי לאוורר/.test(htmlSrc + appSrc), 'airing strip heading + summary line');
+ok(htmlSrc.includes('🌬️ תנאי הרוח ב-12 השעות הקרובות') && htmlSrc.includes('id="airingSummary"') && !/מתי כדאי לאוורר|מתי הרוח תנקה/.test(htmlSrc + appSrc), 'airing strip heading + summary line');
 ok(/const rangeOf = g => `\$\{g\.slots\[0\]\.time\}–\$\{nextHour/.test(appSrc) && !/g\.slots\.length > 1 \? /.test(appSrc), 'every tile label is a range (no bare single hour)');
 ok(/'⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות'/.test(appSrc) && /'✓ רוח טובה לפיזור צפויה ב-'/.test(appSrc), 'summary texts for good / no good hours');
-ok(/low: \['פיזור טוב', '[^']+', '✓'\]/.test(appSrc) && /med: \['רוח חלשה', '[^']+', '⚠'\]/.test(appSrc) && /high: \['עשן מהמזרח', '[^']+', '✕'\]/.test(appSrc), 'status icons ✓ / ⚠ / ✕ per tile');
+ok(/low: \['פיזור טוב', '[^']+', '✓'\]/.test(appSrc) && /med: \['רוח חלשה', '[^']+', '⚠'\]/.test(appSrc) && /high: \['פיזור איטי · רוח ממזרח', '[^']+', '✕'\]/.test(appSrc) && /'פיזור איטי מאוד', S\.high\[1\], '✕'/.test(appSrc), 'status icons ✓ / ⚠ / ✕ per tile');
 
 // v3.5.16 polish
 ok(appSrc.includes('רוח חלשה בשעות הקרובות – פיזור אוויר איטי') && !appSrc.includes('הזיהום מתפזר לאט'), 'trapped-air note does not imply active pollution');
@@ -351,6 +351,18 @@ ok(appSrc.includes('<div class="delay-note text-[12px] font-semibold mt-1 leadin
 
 // v3.5.18: benchmark label + toggle grouped (no split across desktop width)
 ok(/<div class="flex items-center justify-start gap-3">\s*<span[^>]*>בסיס השוואה:<\/span>/.test(htmlSrc) && !htmlSrc.includes("בסיס השוואה לצבעים:"), "benchmark label short + grouped with toggle");
+
+// v3.5.19: dispersion traffic light only on smoke / non-ozone exceedance
+{ const G = require('../js/guidance.js'), da = G.dispersionAlert;
+  ok(!da(null) && !da({ noData: true, smoke: 'high' }), 'dispersionAlert: no data -> neutral');
+  ok(!da({ lvl: 0, worst: { key: 'PM25' } }), 'dispersionAlert: good air -> neutral');
+  ok(!da({ lvl: 1, worst: { key: 'O3' } }) && !da({ lvl: 2, worst: { key: 'O3' } }), 'dispersionAlert: ozone-only -> neutral');
+  ok(da({ lvl: 1, worst: { key: 'O3' }, isDust: true }), 'dispersionAlert: ozone + dust -> alert');
+  ok(da({ lvl: 0, smoke: 'watch' }) && da({ lvl: 0, smoke: 'high' }), 'dispersionAlert: smoke 💨/🚨 -> alert');
+  ok(['PM25', 'PM10', 'NO2', 'C6H6'].every(k => da({ lvl: 1, worst: { key: k } })), 'dispersionAlert: particle / non-O3 exceedance -> alert'); }
+ok(!/עשן מהמזרח/.test(appSrc.slice(appSrc.indexOf('function renderAiringStrip'), appSrc.indexOf('function computeGuidance('))), 'strip never says "עשן מהמזרח"');
+ok(/const trapNote = dispAlert && g\.trapped/.test(appSrc) && /const when = dispAlert && g\.goodWindow/.test(appSrc), 'hero dispersion notes gated by dispersionAlert');
+ok(/'רוח חלשה' : ws < 5 \? 'רוח מתונה' : 'רוח ערה'/.test(appSrc), 'neutral strip: wind strength words');
 
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

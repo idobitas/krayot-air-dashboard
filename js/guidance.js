@@ -121,7 +121,17 @@
       highRisk: lvl === 2, modRisk: lvl === 1 };
   }
 
-  const api = { stationWorst, barStatus, whoExceedances, computeGuidance };
+  // dispersion "traffic light" (wind strip colours, slow-dispersion notes) only while it matters:
+  // a smoke alert (🚨/💨) or an exceedance that is NOT ozone alone (particles, dust, NO₂, benzene).
+  // Good air, no data, or ozone-only elevation -> calm neutral wind info.
+  function dispersionAlert(g) {
+    if (!g || g.noData) return false;
+    if (g.smoke) return true;
+    if (!(g.lvl > 0)) return false;
+    return !(g.worst && g.worst.key === 'O3' && !g.isDust);
+  }
+
+  const api = { stationWorst, barStatus, whoExceedances, computeGuidance, dispersionAlert };
   root.AQGuidance = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

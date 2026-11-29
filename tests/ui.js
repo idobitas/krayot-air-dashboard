@@ -274,36 +274,46 @@ function fontAudit() {
   ok(r2.trendMsg && r2.pmLabel && r2.noProfile, 'trend shows real data only (message when too few hours, PM label)');
   ok(r2.monthly, 'monthly trend loads the archive_YYYY_MM.json files');
 
-  // v3.5.15: 12-h wind strip — summary line, uniform ranges, status icons (forced forecasts)
-  const air = await page.evaluate(async () => {
-    const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId), keepFc = WIND_FC_BY_STATION[st.id];
-    const keepPm = st.metrics.PM25 ? st.metrics.PM25.hourly : undefined;
+  // v3.5.15 / v3.5.19: 12-h wind strip — neutral unless smoke / non-O3 exceedance (states forced via a guidance stub)
+  const airProbe = async () => {
+    const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId), keepFc = WIND_FC_BY_STATION[st.id], orig = AQGuidance.computeGuidance;
+    const force = o => { AQGuidance.computeGuidance = (s, ctx) => Object.assign(orig(s, ctx), { noData: false, stale: false, smoke: null, isDust: false, trapped: true, goodWindow: { time: '15:00', date: '' } }, o); };
     const slots = (mk) => Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ...mk(i) }));
-    const read = () => { const el = document.getElementById('airingStrip'), sum = document.getElementById('airingSummary');
+    const read = () => { const el = document.getElementById('airingStrip'), sum = document.getElementById('airingSummary'), card = document.getElementById('decisionCard');
       const tiles = [...el.querySelectorAll('.airing-tile')];
-      return { sum: sum.textContent.trim(), sumLtr: sum.querySelectorAll('bdi[dir="ltr"]').length,
-        ranges: tiles.map(t => (t.querySelector('bdi[dir="ltr"]') || {}).textContent), icons: tiles.map(t => (t.querySelector('.airing-icon') || {}).textContent),
-        iconPx: Math.min(...tiles.map(t => parseFloat(getComputedStyle(t.querySelector('.airing-icon')).fontSize))) }; };
-    // all-red: east wind, weak, high particles -> every hour "smoke from the east"
-    if (st.metrics.PM25) st.metrics.PM25.hourly = 40; else st.metrics.PM25 = { hourly: 40 };
-    WIND_FC_BY_STATION[st.id] = slots(() => ({ ws: 1, wd: 100, gust: 0 })); renderAiringStrip();
-    const red = read();
-    // mixed: 1 good single hour in the middle
-    WIND_FC_BY_STATION[st.id] = slots(i => i === 5 ? { ws: 6, wd: 270, gust: 9 } : { ws: 1, wd: 100, gust: 0 }); renderAiringStrip();
-    const mix = read();
-    // all good
-    st.metrics.PM25.hourly = 5; WIND_FC_BY_STATION[st.id] = slots(() => ({ ws: 6, wd: 270, gust: 9 })); renderAiringStrip();
-    const green = read();
-    if (keepPm === undefined) delete st.metrics.PM25; else st.metrics.PM25.hourly = keepPm;
-    WIND_FC_BY_STATION[st.id] = keepFc; renderAiringStrip();
-    return { red, mix, green };
-  });
+      return { sum: sum.textContent.trim(), sumShown: sum.getBoundingClientRect().height > 0, sumLtr: sum.querySelectorAll('bdi[dir="ltr"]').length, text: el.textContent,
+        ranges: tiles.map(t => (t.querySelector('bdi[dir="ltr"]') || {}).textContent), icons: tiles.map(t => (t.querySelector('.airing-icon') || {}).textContent || ''),
+        neutral: tiles.every(t => t.classList.contains('airing-neutral') && !/emerald|orange|rose|amber/.test(t.className)),
+        minPx: Math.min(...tiles.flatMap(t => [...t.querySelectorAll('*')].map(x => parseFloat(getComputedStyle(x).fontSize)))),
+        iconPx: tiles.some(t => t.querySelector('.airing-icon')) ? Math.min(...tiles.map(t => parseFloat(getComputedStyle(t.querySelector('.airing-icon')).fontSize))) : 99,
+        cardSlow: /פיזור אוויר איטי|צפוי פיזור טוב יותר/.test(card.textContent), compass: !!card.querySelector('.wind-tag-text') }; };
+    const run = (o, mk) => { force(o); WIND_FC_BY_STATION[st.id] = slots(mk); renderDecisionCard(); renderAiringStrip(); return read(); };
+    const EAST_WEAK = () => ({ ws: 1, wd: 100, gust: 0 }), MIX = i => i === 5 ? { ws: 6, wd: 270, gust: 9 } : { ws: 1, wd: 100, gust: 0 };
+    if (!st.metrics.PM25) st.metrics.PM25 = {}; const keepPm = st.metrics.PM25.hourly; st.metrics.PM25.hourly = 40;
+    const out = {
+      good: run({ lvl: 0, worst: { key: 'PM25' } }, MIX),
+      o3: run({ lvl: 1, worst: { key: 'O3' } }, i => ({ ws: i < 4 ? 1 : i < 8 ? 3 : 6, wd: 100, gust: 0 })),
+      red: run({ lvl: 1, worst: { key: 'PM25' } }, EAST_WEAK),
+      west: run({ lvl: 1, worst: { key: 'PM10' } }, () => ({ ws: 1, wd: 180, gust: 0 })),
+      mix: run({ lvl: 0, smoke: 'watch' }, MIX),
+      green: run({ lvl: 2, worst: { key: 'PM25' } }, () => ({ ws: 6, wd: 270, gust: 9 }))
+    };
+    AQGuidance.computeGuidance = orig; st.metrics.PM25.hourly = keepPm; WIND_FC_BY_STATION[st.id] = keepFc; renderDecisionCard(); renderAiringStrip();
+    return out;
+  };
+  const air = await page.evaluate(airProbe);
   const RANGE = /^\d\d:\d\d–\d\d:\d\d$/;
-  ok(air.red.sum === '⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות' && air.red.icons.every(x => x === '✕'), `all-red 12 h -> "no good hours" summary + ✕ tiles (${JSON.stringify(air.red)})`);
-  ok(air.mix.sum.startsWith('✓ רוח טובה לפיזור צפויה ב-') && air.mix.sumLtr === 1 && air.mix.icons.includes('✓') && air.mix.icons.includes('✕'), `mixed -> ✓ summary with an LTR range (${air.mix.sum})`);
-  ok([air.red, air.mix, air.green].every(x => x.ranges.length && x.ranges.every(r => RANGE.test(r))) && air.mix.ranges.includes('13:00–14:00'), `every tile is an HH:MM–HH:MM range, single hours too (${air.mix.ranges})`);
+  for (const k of ['good', 'o3']) { const x = air[k];
+    ok(x.neutral && x.icons.every(i => !i) && !x.sumShown && !/עשן מהמזרח|פיזור איטי/.test(x.text) && !x.cardSlow && x.compass && x.minPx >= 12,
+      `${k}: neutral grey strip, no icons/summary/slow-dispersion notes, 🧭 kept (${JSON.stringify(x)})`); }
+  ok(air.o3.text.includes('רוח חלשה') && air.o3.text.includes('רוח מתונה') && air.o3.text.includes('רוח ערה') && air.o3.ranges.join() === '08:00–12:00,12:00–16:00,16:00–20:00', `O3-only: neutral strength words + ranges (${air.o3.ranges})`);
+  ok(air.red.sum === '⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות' && air.red.icons.every(x => x === '✕') && air.red.text.includes('פיזור איטי · רוח ממזרח') && air.red.cardSlow, `PM alert, weak east -> ✕ "פיזור איטי · רוח ממזרח" + summary + card note (${JSON.stringify(air.red)})`);
+  ok(air.west.icons.every(x => x === '✕') && air.west.text.includes('פיזור איטי מאוד'), `PM10 alert, weak south (not east) -> ✕ "פיזור איטי מאוד" (${air.west.text})`);
+  ok([air.red, air.west, air.mix, air.green].every(x => !/עשן מהמזרח/.test(x.text)), 'strip never says "עשן מהמזרח"');
+  ok(air.mix.sum.startsWith('✓ רוח טובה לפיזור צפויה ב-') && air.mix.sumLtr === 1 && air.mix.icons.includes('✓') && air.mix.icons.includes('✕'), `smoke 💨 -> ✓ summary with an LTR range (${air.mix.sum})`);
+  ok(Object.values(air).every(x => x.ranges.length && x.ranges.every(r => RANGE.test(r))) && air.mix.ranges.includes('13:00–14:00'), `every tile is an HH:MM–HH:MM range, single hours too (${air.mix.ranges})`);
   ok(air.green.sum === '✓ רוח טובה לפיזור צפויה ב-08:00–20:00' && air.green.icons.every(x => x === '✓'), `all-green summary (${air.green.sum})`);
-  ok([air.red, air.mix, air.green].every(x => x.iconPx >= 12), 'status icons >= 12px');
+  ok(Object.values(air).every(x => x.iconPx >= 12 && x.minPx >= 12), 'strip text + icons >= 12px');
 
   // v3.5.17: field-delay note under "עודכן HH:MM • station" (contrast is covered by the AA audit of #decisionCard)
   const dn = await page.evaluate(() => { const n = document.querySelector('#decisionCard .delay-note'); if (!n) return null;
@@ -381,9 +391,19 @@ function fontAudit() {
     const navBtn = lp.locator(`nav[aria-label="ניווט מובייל"] [data-tab="${tab}"]`);
     if (await navBtn.count()) await navBtn.first().click(); else await lp.evaluate(t => switchTab(t), tab);
     await lp.waitForTimeout(600);
-    if (tab === 'matrix') await lp.evaluate(() => { const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId);
-      WIND_FC_BY_STATION[st.id] = Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ws: i % 3 ? 1 : 6, wd: i % 3 ? 100 : 270, gust: 0 }));
-      renderAiringStrip(); });
+    if (tab === 'matrix') {
+      for (const mode of ['neutral', 'alert']) {
+        await lp.evaluate(m => { const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId);
+          WIND_FC_BY_STATION[st.id] = Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ws: i % 3 ? 1 : 6, wd: i % 3 ? 100 : 270, gust: 0 }));
+          const orig = AQGuidance.__orig || (AQGuidance.__orig = AQGuidance.computeGuidance);
+          AQGuidance.computeGuidance = (s, c) => Object.assign(orig(s, c), m === 'alert' ? { noData: false, lvl: 1, worst: { key: 'PM25' }, smoke: null } : { noData: false, lvl: 0, smoke: null });
+          renderAiringStrip(); }, mode);
+        const sr = await lp.evaluate(audit, { banned: [] });
+        const stripBad = sr.contrast.filter(x => /רוח|פיזור|\d\d:\d\d/.test(x));
+        ok(!stripBad.length, `light/strip ${mode}: contrast >= AA → ${stripBad.slice(0, 6).join(' | ')}`);
+      }
+      await lp.evaluate(() => { AQGuidance.computeGuidance = AQGuidance.__orig; renderAiringStrip(); });
+    }
     if (tab === 'matrix') { const ldn = await lp.evaluate(() => { const n = document.querySelector('#decisionCard .delay-note'); if (!n) return null;
     const r = n.getBoundingClientRect(), b = n.querySelector('bdi[dir="ltr"]');
     const sibs = [...n.parentElement.children].filter(x => x !== n && x.getBoundingClientRect().height > 0).map(x => x.getBoundingClientRect());

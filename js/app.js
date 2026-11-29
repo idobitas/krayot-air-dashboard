@@ -1088,27 +1088,36 @@
       const st = STATIONS_DATA.find(s => s.id === APP_STATE.selectedStationId) || STATIONS_DATA[0];
       const fc = fcFor(st.id);
       if (!fc || !fc.length) return;
+      // traffic light only on a smoke alert or a non-ozone exceedance; otherwise calm neutral wind info
+      const alert = AQGuidance.dispersionAlert(computeGuidance(st));
+      const NEUTRAL = 'bg-slate-800 border-slate-700 text-slate-200';
       // [label, tile classes, status icon] — the icon carries the status, not only the background tint
       const S = {
         low: ['פיזור טוב', 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200', '✓'],
         med: ['רוח חלשה', 'bg-orange-500/15 border-orange-500/40 text-orange-200', '⚠'],
-        high: ['עשן מהמזרח', 'bg-rose-500/20 border-rose-500/50 text-rose-200', '✕'],
+        high: ['פיזור איטי · רוח ממזרח', 'bg-rose-500/20 border-rose-500/50 text-rose-200', '✕'],
         na: ['אין נתון רוח', 'bg-slate-800 border-slate-700 text-slate-300', '—']
       };
-      // consecutive hours with the same status become one tile ("00:00–09:00 • עשן מהמזרח")
+      const strength = ws => ws == null ? 'אין נתון רוח' : ws < 2 ? 'רוח חלשה' : ws < 5 ? 'רוח מתונה' : 'רוח ערה';
+      // consecutive hours with the same status (neutral: same strength + direction) become one tile
       const groups = [];
       fc.slice(0, 12).forEach(slot => {
-        const r = computeCombinedHourRisk(slot, st);
-        // 'smoke from the east' only when the forecast wind actually comes from the villages' sector
-        const s = r.level === 'high' && !(slot.wd >= 30 && slot.wd <= 150) ? ['פיזור חלש', S.med[1], '⚠'] : (S[r.level] || S.med);
+        let s;
+        if (!alert) s = [strength(slot.ws), NEUTRAL, '', slot.wd == null ? '' : degToCompassHe(slot.wd)];
+        else {
+          const r = computeCombinedHourRisk(slot, st);
+          // "east" only when the forecast wind actually comes from the eastern sector
+          s = r.level === 'high' && !(slot.wd >= 30 && slot.wd <= 150) ? ['פיזור איטי מאוד', S.high[1], '✕'] : (S[r.level] || S.med);
+        }
         const last = groups[groups.length - 1];
-        if (last && last.s[0] === s[0]) last.slots.push(slot); else groups.push({ s, slots: [slot] });
+        if (last && last.s[0] === s[0] && last.s[3] === s[3]) last.slots.push(slot); else groups.push({ s, slots: [slot] });
       });
       const nextHour = t => String((parseInt(t, 10) + 1) % 24).padStart(2, '0') + ':00';
       // every tile is a range, even a single hour ("10:00–11:00", never a bare "10:00")
       const rangeOf = g => `${g.slots[0].time}–${nextHour(g.slots[g.slots.length - 1].time)}`;
       const sumEl = document.getElementById('airingSummary');
-      if (sumEl) {
+      if (sumEl && !alert) { sumEl.className = 'text-[13px] font-bold empty:hidden'; sumEl.innerHTML = ''; }
+      else if (sumEl) {
         const good = groups.filter(g => g.s[0] === S.low[0]);
         sumEl.className = 'text-[13px] font-bold ' + (good.length ? 'text-emerald-300' : 'text-amber-300');
         sumEl.innerHTML = good.length
@@ -1117,10 +1126,10 @@
       }
       el.innerHTML = groups.map(g => {
         const a = g.slots[0];
-        return `<div class="airing-tile snap-start shrink-0 min-w-[104px] rounded-xl border px-2.5 py-1.5 text-center ${g.s[1]}">
+        return `<div class="airing-tile ${alert ? 'airing-alert' : 'airing-neutral'} snap-start shrink-0 min-w-[104px] rounded-xl border px-2.5 py-1.5 text-center ${g.s[1]}">
           <div class="mono text-xs font-bold"><bdi dir="ltr">${rangeOf(g)}</bdi></div>
-          <div class="text-[13px] font-extrabold mt-0.5"><span class="airing-icon" aria-hidden="true">${g.s[2]}</span> ${g.s[0]}</div>
-          ${a.wd == null ? '' : `<div class="text-[10px]"><span style="display:inline-block;transform:rotate(${(a.wd + 180) % 360}deg)">↑</span> רוח מ${degToCompassHe(a.wd)}</div>`}
+          <div class="text-[13px] font-extrabold mt-0.5">${alert ? `<span class="airing-icon" aria-hidden="true">${g.s[2]}</span> ` : ''}${g.s[0]}</div>
+          ${a.wd == null ? '' : `<div class="text-[12px]"><span style="display:inline-block;transform:rotate(${(a.wd + 180) % 360}deg)">↑</span> רוח מ${degToCompassHe(a.wd)}</div>`}
         </div>`;
       }).join('');
     }
@@ -1168,10 +1177,11 @@
       const dayWord = gw => !gw.date ? '' : (gw.date === todayDM ? 'היום' : 'מחר');
       const becauseTxt = (g.because || '').replace(/^בגלל: (?:🚨|💨) (?:ייתכן ריח חריף|סבירות גבוהה מאוד לריח חריף) \/ עשן (?:\(גלאי השעה המתגלגלת\) )?ב/, '📍 נמדד ב');
       const because = becauseTxt ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">${becauseTxt}</div>` : '';
-      const trapNote = lvl === 0 && g.trapped ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי</div>` : '';
+      const dispAlert = AQGuidance.dispersionAlert(g);
+      const trapNote = dispAlert && g.trapped ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי</div>` : '';
       const winkNote = g.wink ? `<div class="mt-1.5 text-xs sm:text-sm opacity-90 italic">${g.wink}</div>` : '';
       const avg = winkNote + trapNote + (g.avg24 ? `<div class="mt-1.5 text-xs sm:text-sm opacity-90">ℹ️ ${g.avg24}</div>` : '');
-      const when = lvl > 0 && g.goodWindow ? `<div class="text-sm mt-1">🌬️ צפוי פיזור טוב יותר החל מ-<strong>${dayWord(g.goodWindow)} בשעה <bdi class="mono">${g.goodWindow.time}</bdi></strong></div>` : '';
+      const when = dispAlert && g.goodWindow ? `<div class="text-sm mt-1">🌬️ צפוי פיזור טוב יותר החל מ-<strong>${dayWord(g.goodWindow)} בשעה <bdi class="mono">${g.goodWindow.time}</bdi></strong></div>` : '';
       // current wind: own anemometer, else Kiryat Ata (97, as the detector does for Motzkin), else the forecast
       const kb = STATIONS_DATA.find(o => o.id === 'kiryat_binyamin');
       const wSrc = (st.last30m && st.last30m.windDir != null) ? [st.last30m.windDir, st.last30m.windSpeed, '']
