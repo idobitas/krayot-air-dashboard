@@ -1540,7 +1540,7 @@
 
           <div class="bg-slate-950/60 border border-slate-800/90 rounded-xl p-3 text-xs text-slate-300 leading-relaxed">
             <strong class="text-white">סיכום תחנה (${st.shortName}):</strong>
-            שיא <span class="mono">PM2.5</span> יממתי ב-30 יום: <span class="mono text-white">${st.pm25_max24h ?? '—'} µg/m³</span> • ממוצע 30 יום: <span class="mono text-white">${st.pm25_annual ?? '—'} µg/m³</span>. האירועים מחושבים מהארכיון השעתי האמיתי בגלאי v2b (כולל סינון אובך ולילות שקטים בלי רוח שלוכדים זיהום קרוב לקרקע).
+            שיא <span class="mono">PM2.5</span> יממתי ב-30 יום: <span class="mono text-white">${st.pm25_max24h ?? '—'} µg/m³</span> • ממוצע 30 יום: <span class="mono text-white">${st.pm25_annual ?? '—'} µg/m³</span>.
           </div>
         `;
         if (window.lucide) window.lucide.createIcons();

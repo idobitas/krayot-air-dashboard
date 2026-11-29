@@ -315,6 +315,10 @@ function fontAudit() {
   ok(disp.win.n === 1 && disp.win.all === 1 && disp.win.t[0] === '🌬️ רוח חלשה כרגע – פיזור טוב יותר צפוי מהיום ב-13:00' && disp.win.ltr[0] === '13:00' && disp.win.px >= 12, `window in 12 h -> one merged line (${JSON.stringify(disp.win)})`);
   ok(disp.none.n === 1 && disp.none.all === 1 && disp.none.t[0] === '🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי', `no window -> slow-dispersion line only (${JSON.stringify(disp.none)})`);
   ok(disp.far.n === 1 && disp.far.t[0].includes('פיזור אוויר איטי'), `window beyond 12 h -> slow-dispersion line (${JSON.stringify(disp.far)})`);
+  // v3.5.22: Trends station summary has no detector-internals sentence
+  await page.evaluate(() => switchTab('trends')); await page.waitForTimeout(300);
+  { const t = await page.evaluate(() => document.querySelector('.tab-panel:not(.hidden)').innerText);
+    ok(!/בגלאי v2b|האירועים מחושבים מהארכיון/.test(t) && /ממוצע 30 יום/.test(t), 'trends: summary without the v2b sentence, 30-day average kept'); }
   // v3.5.21: Trends scanner — calm "no smoke in 24 h" card
   await page.evaluate(() => switchTab('trends')); await page.waitForTimeout(300);
   const q24 = await page.evaluate(async () => { const orig = FireV2B.episodes; FireV2B.episodes = () => []; renderPirateFirePanel(); FireV2B.episodes = orig;

@@ -375,5 +375,8 @@ ok(!require('fs').readFileSync(require('path').join(__dirname, '../js/guidance.j
 ok(!appSrc.includes('אין אירוע עשן') && appSrc.includes('✓ לא זוהו אירועי עשן ב-24 השעות האחרונות'), 'quiet card replaces the orange "אין אירוע עשן" chip');
 ok(/class="quiet24 w-full text-right[^"]*emerald/.test(appSrc) && /<bdi dir="ltr">\$\{retro\.quiet24\.at\}<\/bdi>/.test(appSrc) && /\$\{p\.day\}\.\$\{p\.month\}, \$\{p\.hour\}:\$\{p\.minute\}/.test(appSrc), 'quiet card: right-aligned, green, LTR "DD.MM, HH:MM"');
 
+// v3.5.22: no v2b internals sentence in the Trends station summary
+ok(!appSrc.includes("בגלאי v2b") && !appSrc.includes("האירועים מחושבים מהארכיון השעתי") && appSrc.includes("ממוצע 30 יום: <span class=\"mono text-white\">${st.pm25_annual ?? '—'} µg/m³</span>."), "trends summary: PM2.5 peak + 30d average only");
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
