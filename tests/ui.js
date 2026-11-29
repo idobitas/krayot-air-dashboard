@@ -302,6 +302,19 @@ function fontAudit() {
     return out;
   };
   const air = await page.evaluate(airProbe);
+  // v3.5.20: hero card shows ONE 🌬️ dispersion line (window within 12 h -> merged; none -> slow-dispersion note)
+  const disp = await page.evaluate(() => {
+    const st = STATIONS_DATA.find(o => o.id === APP_STATE.selectedStationId), keepFc = WIND_FC_BY_STATION[st.id], orig = AQGuidance.computeGuidance;
+    const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit' }).format(new Date());
+    WIND_FC_BY_STATION[st.id] = Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: dm, ws: 1, wd: 100, gust: 0 }));
+    const read = o => { AQGuidance.computeGuidance = (s, c) => Object.assign(orig(s, c), { noData: false, stale: false, smoke: null, lvl: 1, worst: { key: 'PM25' }, trapped: true }, o); renderDecisionCard();
+      const n = [...document.querySelectorAll('#decisionCard .disp-note')]; return { n: n.length, t: n.map(x => x.textContent.trim()), ltr: n.map(x => (x.querySelector('bdi[dir="ltr"]') || {}).textContent || ''), px: Math.min(99, ...n.map(x => parseFloat(getComputedStyle(x).fontSize))),
+        all: (document.getElementById('decisionCard').textContent.match(/🌬️/g) || []).length }; };
+    const out = { win: read({ goodWindow: { time: '13:00', date: dm } }), none: read({ goodWindow: null }), far: read({ goodWindow: { time: '23:00', date: '01/01' } }) };
+    AQGuidance.computeGuidance = orig; WIND_FC_BY_STATION[st.id] = keepFc; renderDecisionCard(); return out; });
+  ok(disp.win.n === 1 && disp.win.all === 1 && disp.win.t[0] === '🌬️ רוח חלשה כרגע – פיזור טוב יותר צפוי מהיום ב-13:00' && disp.win.ltr[0] === '13:00' && disp.win.px >= 12, `window in 12 h -> one merged line (${JSON.stringify(disp.win)})`);
+  ok(disp.none.n === 1 && disp.none.all === 1 && disp.none.t[0] === '🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי', `no window -> slow-dispersion line only (${JSON.stringify(disp.none)})`);
+  ok(disp.far.n === 1 && disp.far.t[0].includes('פיזור אוויר איטי'), `window beyond 12 h -> slow-dispersion line (${JSON.stringify(disp.far)})`);
   const RANGE = /^\d\d:\d\d–\d\d:\d\d$/;
   for (const k of ['good', 'o3']) { const x = air[k];
     ok(x.neutral && x.icons.every(i => !i) && !x.sumShown && !/עשן מהמזרח|פיזור איטי/.test(x.text) && !x.cardSlow && x.compass && x.minPx >= 12,

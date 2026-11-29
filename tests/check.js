@@ -114,7 +114,7 @@ ok(G.computeGuidance({ metrics: {} }, clearCtx('env')) === null, 'no metrics -> 
 const fs = require('fs'), path = require('path');
 const appSrc = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
 const htmlSrc = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-['איכות אוויר טובה', 'רמת מזהמים מוגברת', 'רמת זיהום גבוהה', '🌬️ צפוי פיזור טוב יותר החל מ-'].forEach(t =>
+['איכות אוויר טובה', 'רמת מזהמים מוגברת', 'רמת זיהום גבוהה', 'פיזור טוב יותר צפוי '].forEach(t =>
   ok(appSrc.includes(t), `decision card uses "${t}"`));
 ['אפשר לפתוח חלונות', 'עדיף לא לפתוח חלון', 'כדאי לסגור חלונות', 'שעת אוורור מומלצת', '🏃', 'מומלץ לסגור חלונות.'].forEach(t =>
   ok(!appSrc.includes(t), `decision card no longer says "${t}"`));
@@ -361,8 +361,15 @@ ok(/<div class="flex items-center justify-start gap-3">\s*<span[^>]*>בסיס ה
   ok(da({ lvl: 0, smoke: 'watch' }) && da({ lvl: 0, smoke: 'high' }), 'dispersionAlert: smoke 💨/🚨 -> alert');
   ok(['PM25', 'PM10', 'NO2', 'C6H6'].every(k => da({ lvl: 1, worst: { key: k } })), 'dispersionAlert: particle / non-O3 exceedance -> alert'); }
 ok(!/עשן מהמזרח/.test(appSrc.slice(appSrc.indexOf('function renderAiringStrip'), appSrc.indexOf('function computeGuidance('))), 'strip never says "עשן מהמזרח"');
-ok(/const trapNote = dispAlert && g\.trapped/.test(appSrc) && /const when = dispAlert && g\.goodWindow/.test(appSrc), 'hero dispersion notes gated by dispersionAlert');
+ok(/const trapNote = dispAlert && !gw12 && g\.trapped/.test(appSrc) && /const when = dispAlert && gw12/.test(appSrc), 'hero dispersion notes gated by dispersionAlert');
 ok(/'רוח חלשה' : ws < 5 \? 'רוח מתונה' : 'רוח ערה'/.test(appSrc), 'neutral strip: wind strength words');
+
+// v3.5.20: one dispersion line on the hero card + amber subtitle
+ok(appSrc.includes("'מהיום ' : 'ממחר '") && !/מ-<strong>|החל מ-|מ-היום|מ-מחר/.test(appSrc.slice(appSrc.indexOf('function renderDecisionCard'), appSrc.indexOf('function renderDecisionCard') + 6000)), 'hero: "מהיום"/"ממחר" without a hyphen');
+ok(/רוח חלשה כרגע – ' : ''\}פיזור טוב יותר צפוי \$\{fromDay\(gw12\)\}ב-<bdi dir="ltr">/.test(appSrc), 'hero: merged dispersion line with LTR time');
+{ const G = require('../js/guidance.js'); const st = { id: 'x', shortName: 'בדיקה', metrics: { PM25: { hourly: 30 } } };
+  const g = G.computeGuidance(st, { mode: 'target' }); ok(g && g.lvl === 1 ? g.reason === 'רמת המזהמים בשעה האחרונה מוגברת.' : true, 'amber subtitle: "מוגברת" (' + (g && g.reason) + ')'); }
+ok(!require('fs').readFileSync(require('path').join(__dirname, '../js/guidance.js'), 'utf8').includes('בשעה האחרונה גבוהה.'), 'old "גבוהה." subtitle gone');
 
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

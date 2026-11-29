@@ -97,7 +97,7 @@
     // the smoke label itself is the card title, so the reason line doesn't repeat it
     const reason = smoke ? 'סימני עשן בתחנה בשעה האחרונה.'
       : isDust ? 'יש אבק / אובך באוויר (לא עשן שריפה).'
-      : lvl > 0 ? 'רמת המזהמים בשעה האחרונה גבוהה.'
+      : lvl > 0 ? 'רמת המזהמים בשעה האחרונה מוגברת.'
       : 'האוויר בשעה האחרונה תקין.';
     const w24 = ctx.who24 || [];
     // WHO 24 h note only when the health target is the active benchmark

@@ -1174,14 +1174,18 @@
       // events at OTHER stations: a small separate note, never the card colour
       const areaNote = g.area ? `<div class="mt-2 text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 bg-slate-900/70 border border-amber-500/40 text-amber-200">${g.area}</div>` : '';
       const todayDM = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit' }).format(new Date());
-      const dayWord = gw => !gw.date ? '' : (gw.date === todayDM ? 'היום' : 'מחר');
+      // "מהיום" / "ממחר" (no hyphen after a Hebrew prefix); empty when the slot has no date
+      const fromDay = gw => !gw.date ? '' : (gw.date === todayDM ? 'מהיום ' : 'ממחר ');
       const becauseTxt = (g.because || '').replace(/^בגלל: (?:🚨|💨) (?:ייתכן ריח חריף|סבירות גבוהה מאוד לריח חריף) \/ עשן (?:\(גלאי השעה המתגלגלת\) )?ב/, '📍 נמדד ב');
       const because = becauseTxt ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">${becauseTxt}</div>` : '';
       const dispAlert = AQGuidance.dispersionAlert(g);
-      const trapNote = dispAlert && g.trapped ? `<div class="mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי</div>` : '';
+      // ONE dispersion line: a good window within the next 12 h wins; otherwise the slow-dispersion note (if trapped)
+      const fc12 = (fcFor(st.id) || []).slice(0, 12);
+      const gw12 = g.goodWindow && fc12.some(x => x.time === g.goodWindow.time && (x.date || '') === (g.goodWindow.date || '')) ? g.goodWindow : null;
+      const trapNote = dispAlert && !gw12 && g.trapped ? `<div class="disp-note mt-2 text-sm font-bold bg-black/25 border border-white/15 rounded-xl px-3 py-1.5">🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי</div>` : '';
       const winkNote = g.wink ? `<div class="mt-1.5 text-xs sm:text-sm opacity-90 italic">${g.wink}</div>` : '';
       const avg = winkNote + trapNote + (g.avg24 ? `<div class="mt-1.5 text-xs sm:text-sm opacity-90">ℹ️ ${g.avg24}</div>` : '');
-      const when = dispAlert && g.goodWindow ? `<div class="text-sm mt-1">🌬️ צפוי פיזור טוב יותר החל מ-<strong>${dayWord(g.goodWindow)} בשעה <bdi class="mono">${g.goodWindow.time}</bdi></strong></div>` : '';
+      const when = dispAlert && gw12 ? `<div class="disp-note text-sm font-bold mt-1">🌬️ ${g.trapped ? 'רוח חלשה כרגע – ' : ''}פיזור טוב יותר צפוי ${fromDay(gw12)}ב-<bdi dir="ltr">${gw12.time}</bdi></div>` : '';
       // current wind: own anemometer, else Kiryat Ata (97, as the detector does for Motzkin), else the forecast
       const kb = STATIONS_DATA.find(o => o.id === 'kiryat_binyamin');
       const wSrc = (st.last30m && st.last30m.windDir != null) ? [st.last30m.windDir, st.last30m.windSpeed, '']
