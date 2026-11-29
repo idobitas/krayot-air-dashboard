@@ -349,5 +349,8 @@ ok(/<span class="wind-tag-text">🧭 רוח מ/.test(appSrc), 'wind badge text s
 // v3.5.17: field-delay note under the hero "עודכן" line
 ok(appSrc.includes('<div class="delay-note text-[12px] font-semibold mt-1 leading-snug">⏱️ עדכון בדיליי טבעי של כ-<bdi dir="ltr">20–60</bdi> דק\' מהשטח</div>'), 'hero card: delay note (12px, LTR range)');
 
+// v3.5.18: benchmark label + toggle grouped (no split across desktop width)
+ok(/<div class="flex items-center justify-start gap-3">\s*<span[^>]*>בסיס השוואה:<\/span>/.test(htmlSrc) && !htmlSrc.includes("בסיס השוואה לצבעים:"), "benchmark label short + grouped with toggle");
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
