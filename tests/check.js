@@ -378,5 +378,8 @@ ok(/class="quiet24 w-full text-right[^"]*emerald/.test(appSrc) && /<bdi dir="ltr
 // v3.5.22: no v2b internals sentence in the Trends station summary
 ok(!appSrc.includes("בגלאי v2b") && !appSrc.includes("האירועים מחושבים מהארכיון השעתי") && appSrc.includes("ממוצע 30 יום: <span class=\"mono text-white\">${st.pm25_annual ?? '—'} µg/m³</span>."), "trends summary: PM2.5 peak + 30d average only");
 
+// v3.5.23: outdated dot legend removed from the desktop tab bar (colours live in "מקרא סימונים")
+ok(!htmlSrc.includes("חריגה מתקן חוקי!") && !htmlSrc.includes("חריגה מיעד בריאותי</span>") && htmlSrc.includes("מקרא סימונים"), "tab bar: no floating colour-dot legend");
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
