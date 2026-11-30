@@ -381,5 +381,8 @@ ok(!appSrc.includes("בגלאי v2b") && !appSrc.includes("האירועים מח
 // v3.5.23: outdated dot legend removed from the desktop tab bar (colours live in "מקרא סימונים")
 ok(!htmlSrc.includes("חריגה מתקן חוקי!") && !htmlSrc.includes("חריגה מיעד בריאותי</span>") && htmlSrc.includes("מקרא סימונים"), "tab bar: no floating colour-dot legend");
 
+// v3.5.24: py-air-sviva-api link is dev-only; envihaifa.net labelled as the station owner
+ok(/class="dev-only px-2\.5 py-1[^"]*"[^>]*>[^<]*py-air-sviva-api<\/a>/.test(htmlSrc) && htmlSrc.includes(">איגוד ערים חיפה (בעלי התחנות)</a>") && !/>envihaifa\.net<\/a>/.test(htmlSrc), "sources row: py-air-sviva-api dev-only, envihaifa labelled as station owner");
+
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
