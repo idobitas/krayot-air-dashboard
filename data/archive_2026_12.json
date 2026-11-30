@@ -1,14 +1,26 @@
 {
-"updated": null,
+"updated": "2026-12-01T00:00:00+02:00",
 "month": "2026-12",
 "resolution": "hourly (complete hours only)",
 "units": "ug/m3 (CO ppm), wind m/s & deg",
 "stations": {
+"kiryat_bialik_z4": {"apiStationId": 380, "rows": [
+{"t":"2026-12-01T00:00:00+02:00","windDir":135.4,"windSpeed":0.55,"PM25":11.64,"PM10":21.8,"NOX":8.63,"NO":0.65,"NO2":7.63}
+]},
+"kiryat_motzkin_z2": {"apiStationId": 382, "rows": [
+{"t":"2026-12-01T00:00:00+02:00","NOX":8.7,"NO":1.0,"NO2":7.15,"O3":70.36,"PM25":6.48,"PM10":18.94,"C6H6":0.4}
+]},
+"kishon_mobile5": {"apiStationId": 517, "rows": [
+{"t":"2026-12-01T00:00:00+02:00","C6H6":1.98,"Toluene":2.86}
+]},
 "om_kiryat_bialik_z4": {"apiStationId": "open-meteo@380", "rows": [
 {"t":"2026-12-01T00:00:00+02:00","windSpeed":1.21,"windDir":101.5}
 ]},
 "om_kiryat_haim_regavim": {"apiStationId": "open-meteo@499", "rows": [
 {"t":"2026-12-01T00:00:00+02:00","windSpeed":2.42,"windDir":99.0}
+]},
+"ref_neve_shaanan": {"apiStationId": 86, "rows": [
+{"t":"2026-12-01T00:00:00+02:00","PM25":9.09}
 ]}
 }
 }
