@@ -1,0 +1,14 @@
+{
+"updated": null,
+"month": "2026-12",
+"resolution": "hourly (complete hours only)",
+"units": "ug/m3 (CO ppm), wind m/s & deg",
+"stations": {
+"om_kiryat_bialik_z4": {"apiStationId": "open-meteo@380", "rows": [
+{"t":"2026-12-01T00:00:00+02:00","windSpeed":1.21,"windDir":101.5}
+]},
+"om_kiryat_haim_regavim": {"apiStationId": "open-meteo@499", "rows": [
+{"t":"2026-12-01T00:00:00+02:00","windSpeed":2.42,"windDir":99.0}
+]}
+}
+}
