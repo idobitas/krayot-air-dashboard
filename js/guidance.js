@@ -96,7 +96,7 @@
     }
     // the smoke label itself is the card title, so the reason line doesn't repeat it
     const reason = smoke ? 'סימני עשן בתחנה בשעה האחרונה.'
-      : isDust ? 'יש אבק / אובך באוויר (לא עשן שריפה).'
+      : isDust ? 'נמדדת עלייה באבק / אובך.'
       : lvl > 0 ? 'רמת המזהמים בשעה האחרונה מוגברת.'
       : 'האוויר בשעה האחרונה תקין.';
     const w24 = ctx.who24 || [];

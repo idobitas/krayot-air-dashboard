@@ -286,7 +286,7 @@ function fontAudit() {
         neutral: tiles.every(t => t.classList.contains('airing-neutral') && !/emerald|orange|rose|amber/.test(t.className)),
         minPx: Math.min(...tiles.flatMap(t => [...t.querySelectorAll('*')].map(x => parseFloat(getComputedStyle(x).fontSize)))),
         iconPx: tiles.some(t => t.querySelector('.airing-icon')) ? Math.min(...tiles.map(t => parseFloat(getComputedStyle(t.querySelector('.airing-icon')).fontSize))) : 99,
-        cardSlow: /פיזור אוויר איטי|צפוי פיזור טוב יותר/.test(card.textContent), compass: !!card.querySelector('.wind-tag-text') }; };
+        cardSlow: /פיזור אוויר איטי|תנאי פיזור מוגבלים|צפוי פיזור טוב יותר/.test(card.textContent), compass: !!card.querySelector('.wind-tag-text') }; };
     const run = (o, mk) => { force(o); WIND_FC_BY_STATION[st.id] = slots(mk); renderDecisionCard(); renderAiringStrip(); return read(); };
     const EAST_WEAK = () => ({ ws: 1, wd: 100, gust: 0 }), MIX = i => i === 5 ? { ws: 6, wd: 270, gust: 9 } : { ws: 1, wd: 100, gust: 0 };
     if (!st.metrics.PM25) st.metrics.PM25 = {}; const keepPm = st.metrics.PM25.hourly; st.metrics.PM25.hourly = 40;
@@ -310,10 +310,16 @@ function fontAudit() {
     const read = o => { AQGuidance.computeGuidance = (s, c) => Object.assign(orig(s, c), { noData: false, stale: false, smoke: null, lvl: 1, worst: { key: 'PM25' }, trapped: true }, o); renderDecisionCard();
       const n = [...document.querySelectorAll('#decisionCard .disp-note')]; return { n: n.length, t: n.map(x => x.textContent.trim()), ltr: n.map(x => (x.querySelector('bdi[dir="ltr"]') || {}).textContent || ''), px: Math.min(99, ...n.map(x => parseFloat(getComputedStyle(x).fontSize))),
         all: (document.getElementById('decisionCard').textContent.match(/🌬️/g) || []).length }; };
-    const out = { win: read({ goodWindow: { time: '13:00', date: dm } }), none: read({ goodWindow: null }), far: read({ goodWindow: { time: '23:00', date: '01/01' } }) };
+    const keepW = st.last30m; const setW = s => { st.last30m = { windDir: 100, windSpeed: s }; renderDecisionCard(); };
+    setW(0.8); const weak = { win: read({ goodWindow: { time: '13:00', date: dm } }), none: read({ goodWindow: null }) };
+    setW(2.1); const strong = { win: read({ goodWindow: { time: '13:00', date: dm } }), none: read({ goodWindow: null }) };
+    setW(0.8); const far = read({ goodWindow: { time: '23:00', date: '01/01' } });
+    st.last30m = keepW; const out = { weak, strong, far };
     AQGuidance.computeGuidance = orig; WIND_FC_BY_STATION[st.id] = keepFc; renderDecisionCard(); return out; });
-  ok(disp.win.n === 1 && disp.win.all === 1 && disp.win.t[0] === '🌬️ רוח חלשה כרגע – פיזור טוב יותר צפוי מהיום ב-13:00' && disp.win.ltr[0] === '13:00' && disp.win.px >= 12, `window in 12 h -> one merged line (${JSON.stringify(disp.win)})`);
-  ok(disp.none.n === 1 && disp.none.all === 1 && disp.none.t[0] === '🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי', `no window -> slow-dispersion line only (${JSON.stringify(disp.none)})`);
+  ok(disp.weak.win.n === 1 && disp.weak.win.all === 1 && disp.weak.win.t[0] === '🌬️ רוח חלשה כרגע – פיזור טוב יותר צפוי מהיום ב-13:00' && disp.weak.win.ltr[0] === '13:00' && disp.weak.win.px >= 12, `weak measured wind (0.8 m/s) -> "רוח חלשה כרגע" merged line (${JSON.stringify(disp.weak.win)})`);
+  ok(disp.strong.win.n === 1 && disp.strong.win.t[0] === '🌬️ תנאי פיזור מוגבלים כרגע – פיזור טוב יותר צפוי מהיום ב-13:00', `measured 2.1 m/s -> "תנאי פיזור מוגבלים כרגע", no "רוח חלשה" (${JSON.stringify(disp.strong.win)})`);
+  ok(disp.weak.none.n === 1 && disp.weak.none.t[0] === '🌬️ רוח חלשה בשעות הקרובות – פיזור אוויר איטי', `weak wind, no window -> slow-dispersion line (${JSON.stringify(disp.weak.none)})`);
+  ok(disp.strong.none.n === 1 && disp.strong.none.t[0] === '🌬️ תנאי פיזור מוגבלים בשעות הקרובות', `strong wind, no window -> "תנאי פיזור מוגבלים בשעות הקרובות" (${JSON.stringify(disp.strong.none)})`);
   ok(disp.far.n === 1 && disp.far.t[0].includes('פיזור אוויר איטי'), `window beyond 12 h -> slow-dispersion line (${JSON.stringify(disp.far)})`);
   // v3.5.22: Trends station summary has no detector-internals sentence
   await page.evaluate(() => switchTab('trends')); await page.waitForTimeout(300);

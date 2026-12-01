@@ -366,7 +366,7 @@ ok(/'רוח חלשה' : ws < 5 \? 'רוח מתונה' : 'רוח ערה'/.test(ap
 
 // v3.5.20: one dispersion line on the hero card + amber subtitle
 ok(appSrc.includes("'מהיום ' : 'ממחר '") && !/מ-<strong>|החל מ-|מ-היום|מ-מחר/.test(appSrc.slice(appSrc.indexOf('function renderDecisionCard'), appSrc.indexOf('function renderDecisionCard') + 6000)), 'hero: "מהיום"/"ממחר" without a hyphen');
-ok(/רוח חלשה כרגע – ' : ''\}פיזור טוב יותר צפוי \$\{fromDay\(gw12\)\}ב-<bdi dir="ltr">/.test(appSrc), 'hero: merged dispersion line with LTR time');
+ok(appSrc.includes("windWeakNow ? 'רוח חלשה כרגע – ' : 'תנאי פיזור מוגבלים כרגע – '") && /פיזור טוב יותר צפוי \$\{fromDay\(gw12\)\}ב-<bdi dir="ltr">/.test(appSrc), 'hero: merged dispersion line with LTR time');
 { const G = require('../js/guidance.js'); const st = { id: 'x', shortName: 'בדיקה', metrics: { PM25: { hourly: 30 } } };
   const g = G.computeGuidance(st, { mode: 'target' }); ok(g && g.lvl === 1 ? g.reason === 'רמת המזהמים בשעה האחרונה מוגברת.' : true, 'amber subtitle: "מוגברת" (' + (g && g.reason) + ')'); }
 ok(!require('fs').readFileSync(require('path').join(__dirname, '../js/guidance.js'), 'utf8').includes('בשעה האחרונה גבוהה.'), 'old "גבוהה." subtitle gone');
@@ -383,6 +383,11 @@ ok(!htmlSrc.includes("חריגה מתקן חוקי!") && !htmlSrc.includes("חר
 
 // v3.5.24: py-air-sviva-api link is dev-only; envihaifa.net labelled as the station owner
 ok(/class="dev-only px-2\.5 py-1[^"]*"[^>]*>[^<]*py-air-sviva-api<\/a>/.test(htmlSrc) && htmlSrc.includes(">איגוד ערים חיפה (בעלי התחנות)</a>") && !/>envihaifa\.net<\/a>/.test(htmlSrc), "sources row: py-air-sviva-api dev-only, envihaifa labelled as station owner");
+
+// v3.5.25: non-contradicting dust wording; "weak wind" only when measured wind < 1.5 m/s
+{ const gsrc = require('fs').readFileSync(require('path').join(__dirname, '../js/guidance.js'), 'utf8');
+  ok(!gsrc.includes('לא עשן שריפה') && gsrc.includes("'נמדדת עלייה באבק / אובך.'"), 'dust subtitle: "נמדדת עלייה באבק / אובך." instead of the absolute "(לא עשן שריפה)"'); }
+ok(/const windWeakNow = Number\.isFinite\(curWs\) && curWs < 1\.5;/.test(appSrc) && /windWeakNow \? 'רוח חלשה בשעות הקרובות/.test(appSrc) && appSrc.includes("'תנאי פיזור מוגבלים בשעות הקרובות'"), 'dispersion wording gated by measured wind < 1.5 m/s');
 
 console.log(`${passes} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);
