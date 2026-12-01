@@ -1230,7 +1230,7 @@
       const V = {
         fire: ['', '', 'עשן מגיע ל' + hot.join(', ') + '.', 'bg-orange-950/60 border-orange-500/60 text-orange-100'],
         smoke: ['', '', 'סימני עשן ב' + hot.join(', ') + '. כדאי לעקוב.', 'bg-amber-950/50 border-amber-500/50 text-amber-100'],
-        dust: ['🏜️', 'אובך / אבק באזור', 'האוויר מאובק, לא עשן שריפה.', 'bg-yellow-950/40 border-yellow-500/50 text-yellow-100'],
+        dust: ['🏜️', 'אובך / אבק באזור', 'האוויר מאובק.', 'bg-yellow-950/40 border-yellow-500/50 text-yellow-100'],
         regional: ['🌁', 'אוויר עומד (משוער)', 'החלקיקים עולים יחד בכל הקריות (כנראה לילה שקט בלי רוח שלוכד זיהום קרוב לקרקע), לא שריפה מקומית.', 'bg-slate-800/80 border-slate-500/60 text-slate-100'],
         clear: ['🟢', 'אין חריגה מיוחדת בקריות', 'לא זוהו סימני שריפה, אובך או אוויר עומד, והממוצעים היממתיים בתוך יעדי WHO.', 'bg-emerald-950/40 border-emerald-600/50 text-emerald-100']
       }[v.kind];
@@ -1449,31 +1449,42 @@
     }
 
     function runRetrospectiveFireScan(st) {
-      // real episodes from the hourly archive (js/fire_v2b.js), no synthetic profiles
-      const R = window.FIRE_V2B;
-      if (!R || !R.S[st.id] || !window.FireV2B) return { peakHours: [], peakDays: [], peakMonths: [], quiet24: null };
-      const eps = FireV2B.episodes(R, st.id);
-      const lastT = R.axis[R.axis.length - 1];
+      // box 1 (last 24 h) uses the live tail too: FIRE_LIVE = the same detector, extended by the live hours.
+      // boxes 2-3 (30 d / 90 d) stay on the closed archive (FIRE_V2B).
+      const RA = window.FIRE_V2B;
+      if (!RA || !RA.S[st.id] || !window.FireV2B) return { peakHours: [], peakDays: [], peakMonths: [], calm24: null };
+      const RL = window.FIRE_LIVE && window.FIRE_LIVE.S && window.FIRE_LIVE.S[st.id] ? window.FIRE_LIVE : RA;
+      const eps = FireV2B.episodes(RL, st.id);
+      const lastT = RL.axis[RL.axis.length - 1];
+      const in24 = e => lastT - RL.axis[e.end] <= 86400000;
       const hrs = n => n === 1 ? 'שעה אחת' : n + ' שעות';
-      const fmt = e => (e.peak >= FireV2B.HIGH ? '🚨 ' : '💨 ') + v2bHourLabel(R.axis[e.start]) + ' (' + hrs(v2bEpisodeHours(R, st.id, e)) + ')';
-      const peakHours = eps.filter(e => lastT - R.axis[e.end] <= 86400000).map(fmt);
-      let quiet24 = null;
-      if (!peakHours.length) { // no smoke score >= 55 in the last 24 h: show WHO 2021 hours and the PM2.5 peak instead
-        const ch = R.S[st.id], from = Math.max(0, R.axis.length - 24);
-        let n = 0, pk = -1, pkI = -1; const who = AQStd.limit('PM25', 'd', 'target');
-        for (let i = from; i < R.axis.length; i++) { const v = ch.PM25[i]; if (v == null) continue; if (v > who) n++; if (v > pk) { pk = v; pkI = i; } }
-        // calm "all clear" card (rendered separately), date as "29.11, 10:00" inside an LTR isolate
-        if (pkI >= 0) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(R.axis[pkI])).map(x => [x.type, x.value]));
-          quiet24 = { over: n, who, peak: pk.toFixed(1), at: `${p.day}.${p.month}, ${p.hour}:${p.minute}` }; }
+      const fmt = e => (e.peak >= FireV2B.HIGH ? '🚨 ' : '💨 ') + v2bHourLabel(RL.axis[e.start]) + ' (' + hrs(v2bEpisodeHours(RL, st.id, e)) + ')';
+      const peakHours = eps.filter(in24).map(fmt);
+      let calm24 = null;
+      if (!peakHours.length) { // no smoke event (score >= 55) at this station in 24 h: calm card with the real 24 h mean + peak
+        const hm = ms => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+        const dmhm = ms => { const q = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value])); return q.day + '.' + q.month + ', ' + q.hour + ':' + q.minute; };
+        const mode = APP_STATE.benchmarkMode, ch = RL.S[st.id], from = Math.max(0, RL.axis.length - 24);
+        const vals = []; let pk = -1, pkI = -1;
+        for (let i = from; i < RL.axis.length; i++) { const v = ch.PM25[i]; if (v == null) continue; vals.push(v); if (v > pk) { pk = v; pkI = i; } }
+        const mean = vals.length >= 18 ? vals.reduce((x, y) => x + y, 0) / vals.length : null;
+        // sibling Krayot stations with a smoke event in the same 24 h (archive + live tail)
+        const nb = STATIONS_DATA.filter(o => o.id !== st.id && /^(kiryat_|kishon_)/.test(o.id) && RL.S[o.id])
+          .map(o => ({ o, e: FireV2B.episodes(RL, o.id).filter(in24) })).filter(x => x.e.length)
+          .map(x => { const e = x.e[x.e.length - 1], end = e.end === RL.axis.length - 1 ? lastT : RL.axis[e.end] + 3600000;
+            return x.o.shortName + ' (<bdi dir="ltr">' + hm(RL.axis[e.start]) + '–' + hm(end) + '</bdi>)'; });
+        calm24 = { mean: mean == null ? null : mean.toFixed(1), limit: AQStd.limit('PM25', 'd', mode), limitLabel: mode === 'target' ? 'יעד WHO ליממה' : 'תקן ליממה',
+          peak: pkI >= 0 ? pk.toFixed(1) : null, at: pkI >= 0 ? dmhm(RL.axis[pkI]) : '—',
+          neighbours: nb.length ? '💨 באזור ב-24ש\': ' + nb.join(', ') : '' };
       }
-      const peakDays = eps.filter(e => lastT - R.axis[e.end] <= 30 * 86400000).slice(-12).reverse().map(fmt);
+      const peakDays = eps.filter(e => lastT - RL.axis[e.end] <= 30 * 86400000).slice(-12).reverse().map(fmt);
       const byMonth = {};
       eps.forEach(e => {
-        const k = new Date(R.axis[e.start]).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', month: '2-digit', year: 'numeric' });
+        const k = new Date(RL.axis[e.start]).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', month: '2-digit', year: 'numeric' });
         byMonth[k] = byMonth[k] || { n: 0, hi: 0 }; byMonth[k].n++; if (e.peak >= FireV2B.HIGH) byMonth[k].hi++;
       });
       const peakMonths = Object.entries(byMonth).map(([k, v]) => k + ': ' + v.n + ' אירועים' + (v.hi ? ' (' + v.hi + ' 🚨)' : ''));
-      return { peakHours, peakDays, peakMonths, quiet24 };
+      return { peakHours, peakDays, peakMonths, calm24 };
     }
 
     function jumpToTrend(pol, horizon) {
@@ -1521,9 +1532,10 @@
               <div class="font-bold text-white">1. אירועים ב-24 השעות האחרונות:</div>
               <div class="flex flex-wrap gap-1">
                 ${retro.peakHours.length ? retro.peakHours.map(h => `<button type="button" onclick="jumpToTrend('PM25','hourly')" class="px-2 py-0.5 rounded bg-orange-950/60 border border-orange-700/50 text-orange-200 mono hover:bg-orange-900/60 transition">${h}</button>`).join('')
-                  : retro.quiet24 ? `<div class="quiet24 w-full text-right rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2">
-                      <div class="text-[13px] font-bold text-emerald-200">✓ לא זוהו אירועי עשן ב-24 השעות האחרונות</div>
-                      <div class="text-[12px] text-slate-300 mt-0.5">שיא PM2.5: <bdi dir="ltr">${retro.quiet24.peak} µg/m³</bdi> ב-<bdi dir="ltr">${retro.quiet24.at}</bdi> • ${retro.quiet24.over ? (retro.quiet24.over === 1 ? 'שעה אחת' : retro.quiet24.over + ' שעות') + ' מעל יעד WHO 2021' : 'כל השעות בתוך יעד WHO 2021'}</div>
+                  : retro.calm24 ? `<div class="calm24 w-full text-right rounded-lg border border-slate-600 bg-slate-800/70 px-3 py-2">
+                      <div class="text-[13px] font-bold text-slate-100">לא זוהו אירועי עשן בתחנה ב-24 השעות האחרונות</div>
+                      <div class="text-[12px] text-slate-300 mt-0.5">ממוצע 24 שעות PM2.5: ${retro.calm24.mean == null ? 'אין מספיק נתונים' : `<bdi dir="ltr">${retro.calm24.mean} µg/m³</bdi> (${retro.calm24.limitLabel} <bdi dir="ltr">${retro.calm24.limit}</bdi>)`} • שיא שעתי: <bdi dir="ltr">${retro.calm24.peak ?? '—'} µg/m³</bdi> ב-<bdi dir="ltr">${retro.calm24.at}</bdi></div>
+                      ${retro.calm24.neighbours ? `<div class="text-[12px] text-amber-200 mt-1">${retro.calm24.neighbours}</div>` : ''}
                     </div>`
                   : '<span class="text-slate-300">לא זוהו אירועי עשן או שריפה.</span>'}
               </div>

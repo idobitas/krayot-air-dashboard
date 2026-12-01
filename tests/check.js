@@ -371,9 +371,14 @@ ok(appSrc.includes("windWeakNow ? 'רוח חלשה כרגע – ' : 'תנאי פ
   const g = G.computeGuidance(st, { mode: 'target' }); ok(g && g.lvl === 1 ? g.reason === 'רמת המזהמים בשעה האחרונה מוגברת.' : true, 'amber subtitle: "מוגברת" (' + (g && g.reason) + ')'); }
 ok(!require('fs').readFileSync(require('path').join(__dirname, '../js/guidance.js'), 'utf8').includes('בשעה האחרונה גבוהה.'), 'old "גבוהה." subtitle gone');
 
-// v3.5.21: calm "no smoke in 24 h" card in the Trends scanner
-ok(!appSrc.includes('אין אירוע עשן') && appSrc.includes('✓ לא זוהו אירועי עשן ב-24 השעות האחרונות'), 'quiet card replaces the orange "אין אירוע עשן" chip');
-ok(/class="quiet24 w-full text-right[^"]*emerald/.test(appSrc) && /<bdi dir="ltr">\$\{retro\.quiet24\.at\}<\/bdi>/.test(appSrc) && /\$\{p\.day\}\.\$\{p\.month\}, \$\{p\.hour\}:\$\{p\.minute\}/.test(appSrc), 'quiet card: right-aligned, green, LTR "DD.MM, HH:MM"');
+// v3.5.26: box 1 = archive + live tail; calm NEUTRAL card (station-scoped), real 24 h mean vs mode, neighbour line
+ok(!appSrc.includes('אין אירוע עשן') && !appSrc.includes('quiet24') && !appSrc.includes('✓ לא זוהו'), 'no green "✓" / quiet24 leftovers in the 24 h box');
+ok(appSrc.includes('לא זוהו אירועי עשן בתחנה ב-24 השעות האחרונות') && /class="calm24 w-full text-right rounded-lg border border-slate-600 bg-slate-800\/70/.test(appSrc), 'calm neutral card with station-scoped title');
+ok(/const RL = window\.FIRE_LIVE && window\.FIRE_LIVE\.S/.test(appSrc) && /const eps = FireV2B\.episodes\(RL, st\.id\)/.test(appSrc), 'box 1 uses FIRE_LIVE (archive + live tail)');
+ok(/AQStd\.limit\('PM25', 'd', mode\)/.test(appSrc) && /const mean = vals\.length >= 18/.test(appSrc), 'box 1 compares the 24 h mean (not hourly counts) with AQStd daily limit by mode');
+ok(!/שעות מעל יעד WHO/.test(appSrc.slice(appSrc.indexOf('function runRetrospectiveFireScan'), appSrc.indexOf('function jumpToTrend'))), 'no hourly "שעות מעל יעד WHO" count in the scan');
+ok(appSrc.includes("'💨 באזור ב-24ש\\': '") && /<div class="text-\[12px\] text-amber-200 mt-1">/.test(appSrc), 'neighbour smoke line (💨 באזור ב-24ש\': …)');
+ok(appSrc.includes("'האוויר מאובק.'") && !appSrc.includes('לא עשן שריפה'), 'dust tile: no absolute "לא עשן שריפה"');
 
 // v3.5.22: no v2b internals sentence in the Trends station summary
 ok(!appSrc.includes("בגלאי v2b") && !appSrc.includes("האירועים מחושבים מהארכיון השעתי") && appSrc.includes("ממוצע 30 יום: <span class=\"mono text-white\">${st.pm25_annual ?? '—'} µg/m³</span>."), "trends summary: PM2.5 peak + 30d average only");

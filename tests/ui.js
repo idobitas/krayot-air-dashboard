@@ -325,20 +325,36 @@ function fontAudit() {
   await page.evaluate(() => switchTab('trends')); await page.waitForTimeout(300);
   { const t = await page.evaluate(() => document.querySelector('.tab-panel:not(.hidden)').innerText);
     ok(!/בגלאי v2b|האירועים מחושבים מהארכיון/.test(t) && /ממוצע 30 יום/.test(t), 'trends: summary without the v2b sentence, 30-day average kept'); }
-  // v3.5.21: Trends scanner — calm "no smoke in 24 h" card
+const calmProbe = async () => {
+    const sel = APP_STATE.selectedStationId, mode0 = APP_STATE.benchmarkMode, origEp = FireV2B.episodes, calls = [];
+    const R0 = window.FIRE_LIVE || window.FIRE_V2B, last = R0.axis.length - 1;
+    // forced: Motzkin has no smoke event; Kiryat Ata (kiryat_binyamin) has one inside the last 24 h
+    FireV2B.episodes = (RR, id) => { calls.push(RR); return id === 'kiryat_binyamin' ? [{ start: last - 1, end: last, peak: 66 }] : []; };
+    APP_STATE.selectedStationId = 'kiryat_motzkin_z2';
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+    const rgb = c => (c.match(/[\d.]+/g) || []).map(Number);
+    const mix = (t, b) => { const a = t[3] == null ? 1 : t[3]; return [0, 1, 2].map(i => t[i] * a + b[i] * (1 - a)); };
+    const bgOf = el => { const st = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 4 && c[3] === 0) continue; st.push(c); if (c.length === 3 || c[3] === 1) break; }
+      let base = rgb(getComputedStyle(document.body).backgroundColor).slice(0, 3); for (let i = st.length - 1; i >= 0; i--) base = mix(st[i], base); return base; };
+    const ratio = el => { const bg = bgOf(el); let fg = rgb(getComputedStyle(el).color); if (fg.length === 4) fg = mix(fg, bg); const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const measure = () => { renderPirateFirePanel(); const q = document.querySelector('.calm24'); if (!q) return null;
+      const kids = [...q.children];
+      return { title: kids[0].textContent.trim(), sub: kids[1].textContent.replace(/\s+/g, ' ').trim(), subLtr: [...kids[1].querySelectorAll('bdi[dir="ltr"]')].map(x => x.textContent),
+        nb: kids[2] ? kids[2].textContent.replace(/\s+/g, ' ').trim() : '', nbLtr: kids[2] ? [...kids[2].querySelectorAll('bdi[dir="ltr"]')].map(x => x.textContent) : [],
+        align: getComputedStyle(q).textAlign, minRatio: Math.min(...kids.map(ratio)), px: Math.min(...kids.map(k => parseFloat(getComputedStyle(k).fontSize))),
+        cls: q.className }; };
+    APP_STATE.benchmarkMode = 'target'; const tgt = measure();
+    APP_STATE.benchmarkMode = 'env'; const env = measure();
+    APP_STATE.benchmarkMode = mode0; FireV2B.episodes = origEp; APP_STATE.selectedStationId = sel; renderPirateFirePanel();
+    return { tgt, env, tailOk: !window.FIRE_LIVE || (calls.length > 0 && calls.every(RR => RR === window.FIRE_LIVE)), calls: calls.length }; };
+  // v3.5.26: Trends box 1 — calm neutral card, live tail, mean vs mode, neighbour line
   await page.evaluate(() => switchTab('trends')); await page.waitForTimeout(300);
-  const q24 = await page.evaluate(async () => { const orig = FireV2B.episodes; FireV2B.episodes = () => []; renderPirateFirePanel(); FireV2B.episodes = orig;
-      const q = document.querySelector('.quiet24'); if (!q) return null;
-      const rgb = c => (c.match(/[\d.]+/g) || []).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-      const mix = (t, b) => { const a = t[3] == null ? 1 : t[3]; return [0, 1, 2].map(i => t[i] * a + b[i] * (1 - a)); };
-      const bgOf = el => { const st = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 4 && c[3] === 0) continue; st.push(c); if (c.length === 3 || c[3] === 1) break; }
-        let base = rgb(getComputedStyle(document.body).backgroundColor).slice(0, 3); for (let i = st.length - 1; i >= 0; i--) base = mix(st[i], base); return base; };
-      const ratio = el => { const bg = bgOf(el); let fg = rgb(getComputedStyle(el).color); if (fg.length === 4) fg = mix(fg, bg); const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
-      const [t, s] = q.children; const bd = [...s.querySelectorAll('bdi[dir="ltr"]')].map(x => x.textContent);
-      return { title: t.textContent.trim(), at: bd[1], align: getComputedStyle(q).textAlign, minRatio: Math.min(ratio(t), ratio(s)), px: Math.min(parseFloat(getComputedStyle(t).fontSize), parseFloat(getComputedStyle(s).fontSize)),
-        orange: /orange/.test(q.className + q.parentElement.innerHTML.split('quiet24')[0].slice(-200)) }; });
-  ok(q24 && q24.title === '✓ לא זוהו אירועי עשן ב-24 השעות האחרונות' && /^\d\d\.\d\d, \d\d:\d\d$/.test(q24.at) && /right|start/.test(q24.align) && q24.minRatio >= 4.5 && q24.px >= 12 && !q24.orange, `dark: quiet 24 h card (green, right-aligned, LTR date, AA) ${JSON.stringify(q24)}`);
-  await page.evaluate(() => switchTab('matrix')); await page.waitForTimeout(300);
+  const calm = await page.evaluate(calmProbe);
+  ok(calm && calm.tgt && calm.tgt.title === 'לא זוהו אירועי עשן בתחנה ב-24 השעות האחרונות' && calm.tgt.cls.includes('calm24') && !/orange|rose|emerald/.test(calm.tgt.cls) && calm.tgt.align.match(/right|start/) && calm.tgt.minRatio >= 4.5 && calm.tgt.px >= 12, `dark: calm neutral card (not green/orange), AA, right-aligned (${JSON.stringify(calm && calm.tgt && { title: calm.tgt.title, minRatio: calm.tgt.minRatio })})`);
+  ok(calm && /יעד WHO ליממה 15\)/.test(calm.tgt.sub) && /תקן ליממה 37\.5\)/.test(calm.env.sub) && calm.tgt.subLtr.length >= 2 && /^\d\d\.\d\d, \d\d:\d\d$/.test(calm.tgt.subLtr[calm.tgt.subLtr.length - 1]), `dark: 24 h mean vs mode (WHO 15 / legal 37.5) + LTR "DD.MM, HH:MM" peak`);
+  ok(calm && calm.tgt.nb.includes("💨 באזור ב-24ש': קריית אתא") && calm.tgt.nbLtr.some(x => /^\d\d:\d\d–\d\d:\d\d$/.test(x)), `dark: neighbour smoke line with LTR range`);
+  ok(calm && calm.tailOk && calm.calls > 0, `dark: box 1 reads FIRE_LIVE (archive + live tail)`);
+    await page.evaluate(() => switchTab('matrix')); await page.waitForTimeout(300);
   const RANGE = /^\d\d:\d\d–\d\d:\d\d$/;
   for (const k of ['good', 'o3']) { const x = air[k];
     ok(x.neutral && x.icons.every(i => !i) && !x.sumShown && !/עשן מהמזרח|פיזור איטי/.test(x.text) && !x.cardSlow && x.compass && x.minPx >= 12,
@@ -448,17 +464,11 @@ function fontAudit() {
       inside: r.left >= -0.5 && r.right <= window.innerWidth + 0.5, overlap: sibs.some(q => r.top < q.bottom - 0.5 && r.bottom > q.top + 0.5 && r.left < q.right && r.right > q.left) }; });
   ok(ldn && ldn.text === "⏱️ עדכון בדיליי טבעי של כ-20–60 דק' מהשטח" && ldn.ltr === '20–60' && ldn.px >= 12 && ldn.inside && !ldn.overlap, `light: hero delay note 12px+, LTR range, no overlap at 390px (${JSON.stringify(ldn)})`);
     }
-    if (tab === 'trends') { const lq = await lp.evaluate(async () => { const orig = FireV2B.episodes; FireV2B.episodes = () => []; renderPirateFirePanel(); FireV2B.episodes = orig;
-      const q = document.querySelector('.quiet24'); if (!q) return null;
-      const rgb = c => (c.match(/[\d.]+/g) || []).map(Number), lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-      const mix = (t, b) => { const a = t[3] == null ? 1 : t[3]; return [0, 1, 2].map(i => t[i] * a + b[i] * (1 - a)); };
-      const bgOf = el => { const st = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 4 && c[3] === 0) continue; st.push(c); if (c.length === 3 || c[3] === 1) break; }
-        let base = rgb(getComputedStyle(document.body).backgroundColor).slice(0, 3); for (let i = st.length - 1; i >= 0; i--) base = mix(st[i], base); return base; };
-      const ratio = el => { const bg = bgOf(el); let fg = rgb(getComputedStyle(el).color); if (fg.length === 4) fg = mix(fg, bg); const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
-      const [t, s] = q.children; const bd = [...s.querySelectorAll('bdi[dir="ltr"]')].map(x => x.textContent);
-      return { title: t.textContent.trim(), at: bd[1], align: getComputedStyle(q).textAlign, minRatio: Math.min(ratio(t), ratio(s)), px: Math.min(parseFloat(getComputedStyle(t).fontSize), parseFloat(getComputedStyle(s).fontSize)),
-        orange: /orange/.test(q.className + q.parentElement.innerHTML.split('quiet24')[0].slice(-200)) }; });
-  ok(lq && lq.title === '✓ לא זוהו אירועי עשן ב-24 השעות האחרונות' && /^\d\d\.\d\d, \d\d:\d\d$/.test(lq.at) && /right|start/.test(lq.align) && lq.minRatio >= 4.5 && lq.px >= 12 && !lq.orange, `light: quiet 24 h card (green, right-aligned, LTR date, AA) ${JSON.stringify(lq)}`);
+    if (tab === 'trends') { const lcalm = await lp.evaluate(calmProbe);
+      ok(lcalm && lcalm.tgt && lcalm.tgt.title === 'לא זוהו אירועי עשן בתחנה ב-24 השעות האחרונות' && lcalm.tgt.cls.includes('calm24') && !/orange|rose|emerald/.test(lcalm.tgt.cls) && lcalm.tgt.align.match(/right|start/) && lcalm.tgt.minRatio >= 4.5 && lcalm.tgt.px >= 12, `light: calm neutral card (not green/orange), AA, right-aligned (${JSON.stringify(lcalm && lcalm.tgt && { title: lcalm.tgt.title, minRatio: lcalm.tgt.minRatio })})`);
+      ok(lcalm && /יעד WHO ליממה 15\)/.test(lcalm.tgt.sub) && /תקן ליממה 37\.5\)/.test(lcalm.env.sub) && lcalm.tgt.subLtr.length >= 2 && /^\d\d\.\d\d, \d\d:\d\d$/.test(lcalm.tgt.subLtr[lcalm.tgt.subLtr.length - 1]), `light: 24 h mean vs mode (WHO 15 / legal 37.5) + LTR "DD.MM, HH:MM" peak`);
+      ok(lcalm && lcalm.tgt.nb.includes("💨 באזור ב-24ש': קריית אתא") && lcalm.tgt.nbLtr.some(x => /^\d\d:\d\d–\d\d:\d\d$/.test(x)), `light: neighbour smoke line with LTR range`);
+      ok(lcalm && lcalm.tailOk && lcalm.calls > 0, `light: box 1 reads FIRE_LIVE (archive + live tail)`);
     }
     const r = await lp.evaluate(audit, { banned: [] });
     ok(!r.overflow, `light/${tab}: no horizontal overflow ${r.overflow || ''}`);
