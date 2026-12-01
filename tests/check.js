@@ -339,7 +339,10 @@ ok(!/st\.pm25_max24h \|\| 18/.test(appSrc), 'no fake PM2.5 = 18 in the wind risk
 // v3.5.15: 12-h wind strip
 ok(htmlSrc.includes('🌬️ תנאי הרוח ב-12 השעות הקרובות') && htmlSrc.includes('id="airingSummary"') && !/מתי כדאי לאוורר|מתי הרוח תנקה/.test(htmlSrc + appSrc), 'airing strip heading + summary line');
 ok(/const rangeOf = g => `\$\{g\.slots\[0\]\.time\}–\$\{nextHour/.test(appSrc) && !/g\.slots\.length > 1 \? /.test(appSrc), 'every tile label is a range (no bare single hour)');
-ok(/'⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות'/.test(appSrc) && /'✓ רוח טובה לפיזור צפויה ב-'/.test(appSrc), 'summary texts for good / no good hours');
+ok(/' • אין שעות עם פיזור טוב ב-12 השעות הקרובות'/.test(appSrc) && /'✓ רוח טובה לפיזור צפויה ב-'/.test(appSrc), 'summary texts for good / no good hours');
+// v3.5.27: summary leads with the CURRENT slot; green only when the first slot is good
+ok(/first = groups\[0\]/.test(appSrc) && /if \(first && first\.s\[0\] === S\.low\[0\]\) \{\s*sumEl\.className = 'text-\[13px\] font-bold text-emerald-300';/.test(appSrc), 'summary green only when the first (current) slot is good');
+ok(/const red = !!first && first\.s\[2\] === '✕';/.test(appSrc) && /text-rose-300' : 'text-amber-300'/.test(appSrc) && /\(red \? '✕' : '⚠'\) \+ ' כרגע פיזור איטי'/.test(appSrc), 'amber/red summary leads with current status, never green');
 ok(/low: \['פיזור טוב', '[^']+', '✓'\]/.test(appSrc) && /med: \['רוח חלשה', '[^']+', '⚠'\]/.test(appSrc) && /high: \['פיזור איטי · רוח ממזרח', '[^']+', '✕'\]/.test(appSrc) && /'פיזור איטי מאוד', S\.high\[1\], '✕'/.test(appSrc), 'status icons ✓ / ⚠ / ✕ per tile');
 
 // v3.5.16 polish

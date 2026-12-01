@@ -281,7 +281,7 @@ function fontAudit() {
     const slots = (mk) => Array.from({ length: 12 }, (_, i) => ({ time: String((8 + i) % 24).padStart(2, '0') + ':00', date: '29/11', ...mk(i) }));
     const read = () => { const el = document.getElementById('airingStrip'), sum = document.getElementById('airingSummary'), card = document.getElementById('decisionCard');
       const tiles = [...el.querySelectorAll('.airing-tile')];
-      return { sum: sum.textContent.trim(), sumShown: sum.getBoundingClientRect().height > 0, sumLtr: sum.querySelectorAll('bdi[dir="ltr"]').length, text: el.textContent,
+      return { sum: sum.textContent.trim(), sumCls: sum.className, sumShown: sum.getBoundingClientRect().height > 0, sumLtr: sum.querySelectorAll('bdi[dir="ltr"]').length, text: el.textContent,
         ranges: tiles.map(t => (t.querySelector('bdi[dir="ltr"]') || {}).textContent), icons: tiles.map(t => (t.querySelector('.airing-icon') || {}).textContent || ''),
         neutral: tiles.every(t => t.classList.contains('airing-neutral') && !/emerald|orange|rose|amber/.test(t.className)),
         minPx: Math.min(...tiles.flatMap(t => [...t.querySelectorAll('*')].map(x => parseFloat(getComputedStyle(x).fontSize)))),
@@ -296,6 +296,8 @@ function fontAudit() {
       red: run({ lvl: 1, worst: { key: 'PM25' } }, EAST_WEAK),
       west: run({ lvl: 1, worst: { key: 'PM10' } }, () => ({ ws: 1, wd: 180, gust: 0 })),
       mix: run({ lvl: 0, smoke: 'watch' }, MIX),
+      // v3.5.27: first slot amber (weak wind, score ~63), a good hour later -> amber summary that leads with the current state
+      amber: run({ lvl: 1, worst: { key: 'PM25' } }, i => i === 0 ? { ws: 3, wd: 100, gust: 0 } : i === 5 ? { ws: 6, wd: 270, gust: 9 } : { ws: 1, wd: 100, gust: 0 }),
       green: run({ lvl: 2, worst: { key: 'PM25' } }, () => ({ ws: 6, wd: 270, gust: 9 }))
     };
     AQGuidance.computeGuidance = orig; st.metrics.PM25.hourly = keepPm; WIND_FC_BY_STATION[st.id] = keepFc; renderDecisionCard(); renderAiringStrip();
@@ -360,10 +362,13 @@ const calmProbe = async () => {
     ok(x.neutral && x.icons.every(i => !i) && !x.sumShown && !/עשן מהמזרח|פיזור איטי/.test(x.text) && !x.cardSlow && x.compass && x.minPx >= 12,
       `${k}: neutral grey strip, no icons/summary/slow-dispersion notes, 🧭 kept (${JSON.stringify(x)})`); }
   ok(air.o3.text.includes('רוח חלשה') && air.o3.text.includes('רוח מתונה') && air.o3.text.includes('רוח ערה') && air.o3.ranges.join() === '08:00–12:00,12:00–16:00,16:00–20:00', `O3-only: neutral strength words + ranges (${air.o3.ranges})`);
-  ok(air.red.sum === '⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות' && air.red.icons.every(x => x === '✕') && air.red.text.includes('פיזור איטי · רוח ממזרח') && air.red.cardSlow, `PM alert, weak east -> ✕ "פיזור איטי · רוח ממזרח" + summary + card note (${JSON.stringify(air.red)})`);
+  ok(air.red.sum === '✕ כרגע פיזור איטי • אין שעות עם פיזור טוב ב-12 השעות הקרובות' && air.red.sumCls.includes('text-rose-300') && !air.red.sumCls.includes('emerald') && air.red.icons.every(x => x === '✕') && air.red.text.includes('פיזור איטי · רוח ממזרח') && air.red.cardSlow, `PM alert, weak east -> ✕ "פיזור איטי · רוח ממזרח" + summary + card note (${JSON.stringify(air.red)})`);
   ok(air.west.icons.every(x => x === '✕') && air.west.text.includes('פיזור איטי מאוד'), `PM10 alert, weak south (not east) -> ✕ "פיזור איטי מאוד" (${air.west.text})`);
   ok([air.red, air.west, air.mix, air.green].every(x => !/עשן מהמזרח/.test(x.text)), 'strip never says "עשן מהמזרח"');
-  ok(air.mix.sum.startsWith('✓ רוח טובה לפיזור צפויה ב-') && air.mix.sumLtr === 1 && air.mix.icons.includes('✓') && air.mix.icons.includes('✕'), `smoke 💨 -> ✓ summary with an LTR range (${air.mix.sum})`);
+  // v3.5.27: first (current) hour is red -> no green summary even though a good hour follows
+  ok(air.mix.sum.startsWith('✕ כרגע פיזור איטי • פיזור טוב צפוי ב-') && air.mix.sumLtr === 1 && air.mix.sumCls.includes('text-rose-300') && !air.mix.sumCls.includes('emerald') && air.mix.icons.includes('✓') && air.mix.icons.includes('✕'), `current red + later good -> red summary leads with status (${air.mix.sum})`);
+  ok(air.amber.sum.startsWith('⚠ כרגע פיזור איטי • פיזור טוב צפוי ב-') && air.amber.sumLtr === 1 && air.amber.sumCls.includes('text-amber-300') && !air.amber.sumCls.includes('emerald'), `current amber + later good -> amber summary, never green (${air.amber.sum})`);
+  ok(air.green.sumCls.includes('text-emerald-300'), 'first slot good -> green summary allowed');
   ok(Object.values(air).every(x => x.ranges.length && x.ranges.every(r => RANGE.test(r))) && air.mix.ranges.includes('13:00–14:00'), `every tile is an HH:MM–HH:MM range, single hours too (${air.mix.ranges})`);
   ok(air.green.sum === '✓ רוח טובה לפיזור צפויה ב-08:00–20:00' && air.green.icons.every(x => x === '✓'), `all-green summary (${air.green.sum})`);
   ok(Object.values(air).every(x => x.iconPx >= 12 && x.minPx >= 12), 'strip text + icons >= 12px');

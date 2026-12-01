@@ -1118,11 +1118,16 @@
       const sumEl = document.getElementById('airingSummary');
       if (sumEl && !alert) { sumEl.className = 'text-[13px] font-bold empty:hidden'; sumEl.innerHTML = ''; }
       else if (sumEl) {
-        const good = groups.filter(g => g.s[0] === S.low[0]);
-        sumEl.className = 'text-[13px] font-bold ' + (good.length ? 'text-emerald-300' : 'text-amber-300');
-        sumEl.innerHTML = good.length
-          ? '✓ רוח טובה לפיזור צפויה ב-' + good.slice(0, 2).map(g => `<bdi dir="ltr">${rangeOf(g)}</bdi>`).join(', ')
-          : '⚠️ אין שעות עם פיזור טוב ב-12 השעות הקרובות';
+        // lead with the CURRENT hour: green "✓" only when the first slot is good; otherwise amber/red, never green
+        const good = groups.filter(g => g.s[0] === S.low[0]), first = groups[0], rangeList = good.slice(0, 2).map(g => `<bdi dir="ltr">${rangeOf(g)}</bdi>`).join(', ');
+        if (first && first.s[0] === S.low[0]) {
+          sumEl.className = 'text-[13px] font-bold text-emerald-300';
+          sumEl.innerHTML = '✓ רוח טובה לפיזור צפויה ב-' + rangeList;
+        } else {
+          const red = !!first && first.s[2] === '✕';
+          sumEl.className = 'text-[13px] font-bold ' + (red ? 'text-rose-300' : 'text-amber-300');
+          sumEl.innerHTML = (red ? '✕' : '⚠') + ' כרגע פיזור איטי' + (good.length ? ' • פיזור טוב צפוי ב-' + rangeList : ' • אין שעות עם פיזור טוב ב-12 השעות הקרובות');
+        }
       }
       el.innerHTML = groups.map(g => {
         const a = g.slots[0];
