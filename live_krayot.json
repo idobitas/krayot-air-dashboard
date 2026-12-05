@@ -8,7 +8,7 @@
    "apiStationId": 380,
    "name": "קריית ביאליק",
    "measuredAt": "2026-12-05T01:55:00+02:00",
-   "ageMinutes": 336,
+   "ageMinutes": 345,
    "stale": true,
    "metrics": {
     "PM25": {
@@ -1139,7 +1139,7 @@
    "apiStationId": 382,
    "name": "קריית מוצקין",
    "measuredAt": "2026-12-05T01:55:00+02:00",
-   "ageMinutes": 336,
+   "ageMinutes": 345,
    "stale": true,
    "metrics": {
     "PM25": {
@@ -2263,7 +2263,7 @@
    "apiStationId": 97,
    "name": "קריית אתא/בנימין",
    "measuredAt": "2026-12-05T01:50:00+02:00",
-   "ageMinutes": 341,
+   "ageMinutes": 350,
    "stale": true,
    "metrics": {
     "PM25": {
@@ -3632,7 +3632,7 @@
    "apiStationId": 499,
    "name": "קריית חיים",
    "measuredAt": "2026-12-05T01:50:00+02:00",
-   "ageMinutes": 341,
+   "ageMinutes": 350,
    "stale": true,
    "metrics": {
     "PM25": {
@@ -4970,7 +4970,7 @@
    "apiStationId": 92,
    "name": "קריית ים",
    "measuredAt": "2026-12-05T01:50:00+02:00",
-   "ageMinutes": 341,
+   "ageMinutes": 350,
    "stale": true,
    "metrics": {
     "PM25": {
@@ -6111,7 +6111,7 @@
    "apiStationId": 517,
    "name": "גדר בז\"ן/קישון",
    "measuredAt": "2026-12-05T01:55:00+02:00",
-   "ageMinutes": 336,
+   "ageMinutes": 346,
    "stale": true,
    "metrics": {
     "C6H6": {
