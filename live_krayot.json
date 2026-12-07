@@ -1,5 +1,5 @@
 {
- "timestamp": "2026-12-07T13:25:00+02:00",
+ "timestamp": "2026-12-07T13:30:00+02:00",
  "source": "air.sviva.gov.il",
  "units": "ug/m3 (CO ppm), wind m/s & deg",
  "stations": [
@@ -8,7 +8,7 @@
    "apiStationId": 380,
    "name": "קריית ביאליק",
    "measuredAt": "2026-12-07T13:25:00+02:00",
-   "ageMinutes": 16,
+   "ageMinutes": 18,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -1157,7 +1157,7 @@
    "apiStationId": 382,
    "name": "קריית מוצקין",
    "measuredAt": "2026-12-07T13:25:00+02:00",
-   "ageMinutes": 16,
+   "ageMinutes": 18,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -2302,101 +2302,90 @@
    "id": "kiryat_binyamin",
    "apiStationId": 97,
    "name": "קריית אתא/בנימין",
-   "measuredAt": "2026-12-07T13:20:00+02:00",
-   "ageMinutes": 21,
+   "measuredAt": "2026-12-07T13:30:00+02:00",
+   "ageMinutes": 13,
    "stale": false,
    "metrics": {
     "PM25": {
-     "hourly": 6.66,
-     "daily": 6.82,
+     "hourly": 7.1,
+     "daily": 6.83,
      "monthly": 12.44,
      "monthlyReal": true
     },
     "PM10": {
-     "hourly": 12.86,
-     "daily": 11.49,
+     "hourly": 13.08,
+     "daily": 11.51,
      "monthly": 25.85,
      "monthlyReal": true
     },
     "C6H6": {
-     "hourly": 0.45,
+     "hourly": 0.48,
      "daily": 0.52,
      "monthly": 0.7,
      "monthlyReal": true
     },
     "SO2": {
-     "hourly": 2.72,
+     "hourly": 2.57,
      "daily": 2.04,
      "monthly": 3.2,
      "monthlyReal": true
     },
     "NOX": {
      "hourly": 10.41,
-     "daily": 8.29,
+     "daily": 8.24,
      "monthly": 16.79,
      "monthlyReal": true
     },
     "NO2": {
-     "hourly": 8.97,
-     "daily": 7.52,
+     "hourly": 9.05,
+     "daily": 7.48,
      "monthly": 14.71,
      "monthlyReal": true
     },
     "NO": {
-     "hourly": 0.96,
-     "daily": 0.5,
+     "hourly": 0.92,
+     "daily": 0.49,
      "monthly": 1.35,
      "monthlyReal": true
     }
    },
    "last5m": {
-    "SO2": 2.8,
-    "PM10": 12.7,
-    "PM25": 7.4,
-    "windDir": 252.0,
-    "windSpeed": 4.8,
-    "C6H6": 0.53,
-    "NOX": 13.8,
-    "NO": 0.9,
-    "NO2": 12.5
+    "SO2": 2.3,
+    "PM10": 9.6,
+    "PM25": 3.8,
+    "windDir": 224.0,
+    "windSpeed": 1.6,
+    "C6H6": 0.51,
+    "NOX": 4.9,
+    "NO": 0.2,
+    "NO2": 4.6
    },
    "last30m": {
-    "PM25": 8.5,
-    "PM10": 14.37,
+    "PM25": 7.39,
+    "PM10": 13.1,
     "CO": null,
-    "C6H6": 0.59,
-    "SO2": 2.73,
-    "NOX": 12.13,
-    "NO2": 10.74,
-    "NO": 0.93,
+    "C6H6": 0.58,
+    "SO2": 2.4,
+    "NOX": 11.8,
+    "NO2": 10.51,
+    "NO": 0.86,
     "O3": null,
     "H2S": null,
     "Toluene": null,
-    "windDir": 259.4,
-    "windSpeed": 5.59,
+    "windDir": 252.6,
+    "windSpeed": 4.5,
     "history24h": [
      {
-      "t": "2026-12-06T13:00:00+02:00",
-      "C6H6": 0.42,
-      "NO": 0.5,
-      "NO2": 8.6,
-      "NOX": 9.4,
-      "PM10": 6.2,
-      "SO2": 2.3,
-      "windDir": 161.0,
-      "windSpeed": 0.9
-     },
-     {
       "t": "2026-12-06T13:30:00+02:00",
-      "C6H6": 0.37,
-      "NO": 1.07,
-      "NO2": 11.93,
-      "NOX": 13.6,
-      "PM10": 7.12,
-      "PM25": 0.25,
-      "SO2": 1.93,
-      "windDir": 131.5,
-      "windSpeed": 1.52
+      "C6H6": 0.36,
+      "NO": 1.08,
+      "NO2": 11.66,
+      "NOX": 13.34,
+      "PM10": 7.0,
+      "PM25": 0.2,
+      "SO2": 1.98,
+      "windDir": 124.6,
+      "windSpeed": 1.64
      },
      {
       "t": "2026-12-06T14:00:00+02:00",
@@ -2947,15 +2936,27 @@
      },
      {
       "t": "2026-12-07T13:00:00+02:00",
-      "C6H6": 0.6,
-      "NO": 1.1,
-      "NO2": 12.86,
-      "NOX": 14.52,
-      "PM10": 14.14,
-      "PM25": 8.38,
-      "SO2": 2.62,
-      "windDir": 262.4,
-      "windSpeed": 5.26
+      "C6H6": 0.59,
+      "NO": 0.97,
+      "NO2": 11.5,
+      "NOX": 12.95,
+      "PM10": 13.68,
+      "PM25": 7.98,
+      "SO2": 2.42,
+      "windDir": 257.3,
+      "windSpeed": 4.98
+     },
+     {
+      "t": "2026-12-07T13:30:00+02:00",
+      "C6H6": 0.51,
+      "NO": 0.2,
+      "NO2": 4.6,
+      "NOX": 4.9,
+      "PM10": 9.6,
+      "PM25": 3.8,
+      "SO2": 2.3,
+      "windDir": 224.0,
+      "windSpeed": 1.6
      }
     ]
    },
@@ -3697,7 +3698,7 @@
    "apiStationId": 499,
    "name": "קריית חיים",
    "measuredAt": "2026-12-07T13:20:00+02:00",
-   "ageMinutes": 21,
+   "ageMinutes": 23,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -5086,50 +5087,50 @@
    "id": "kiryat_yam_z1",
    "apiStationId": 92,
    "name": "קריית ים",
-   "measuredAt": "2026-12-07T13:20:00+02:00",
-   "ageMinutes": 21,
+   "measuredAt": "2026-12-07T13:30:00+02:00",
+   "ageMinutes": 13,
    "stale": false,
    "metrics": {
     "PM25": {
-     "hourly": 4.62,
-     "daily": 5.84,
+     "hourly": 4.21,
+     "daily": 5.85,
      "monthly": 12.92,
      "monthlyReal": true
     },
     "NOX": {
-     "hourly": 7.73,
-     "daily": 9.38,
+     "hourly": 6.38,
+     "daily": 9.36,
      "monthly": 28.24,
      "monthlyReal": true
     },
     "NO2": {
-     "hourly": 5.31,
-     "daily": 7.64,
+     "hourly": 4.18,
+     "daily": 7.62,
      "monthly": 22.34,
      "monthlyReal": true
     },
     "NO": {
-     "hourly": 1.58,
+     "hourly": 1.45,
      "daily": 1.14,
      "monthly": 3.89,
      "monthlyReal": true
     },
     "O3": {
-     "hourly": 73.94,
-     "daily": 82.49,
+     "hourly": 73.87,
+     "daily": 82.65,
      "monthly": 55.42,
      "monthlyReal": true,
      "window": "8h"
     }
    },
    "last5m": {
-    "windSpeed": 7.9,
-    "windDir": 260.0,
-    "NOX": 5.0,
-    "NO": 1.1,
-    "NO2": 3.3,
-    "O3": 77.3,
-    "PM25": 5.1
+    "windSpeed": 7.3,
+    "windDir": 252.0,
+    "NOX": 7.1,
+    "NO": 1.5,
+    "NO2": 4.8,
+    "O3": 78.5,
+    "PM25": 2.6
    },
    "last30m": {
     "PM25": 4.11,
@@ -5137,34 +5138,24 @@
     "CO": null,
     "C6H6": null,
     "SO2": null,
-    "NOX": 6.39,
-    "NO2": 4.09,
-    "NO": 1.53,
-    "O3": 73.66,
+    "NOX": 6.1,
+    "NO2": 3.93,
+    "NO": 1.43,
+    "O3": 75.31,
     "H2S": null,
     "Toluene": null,
-    "windDir": 257.0,
-    "windSpeed": 8.11,
+    "windDir": 257.6,
+    "windSpeed": 7.8,
     "history24h": [
      {
-      "t": "2026-12-06T13:00:00+02:00",
-      "NO": 0.7,
-      "NO2": 5.5,
-      "NOX": 6.6,
-      "O3": 75.7,
-      "PM25": 1.8,
-      "windDir": 133.0,
-      "windSpeed": 2.3
-     },
-     {
       "t": "2026-12-06T13:30:00+02:00",
-      "NO": 1.53,
-      "NO2": 14.53,
-      "NOX": 16.8,
-      "O3": 64.12,
-      "PM25": 5.7,
-      "windDir": 108.5,
-      "windSpeed": 1.85
+      "NO": 1.68,
+      "NO2": 15.96,
+      "NOX": 18.48,
+      "O3": 62.46,
+      "PM25": 6.6,
+      "windDir": 109.3,
+      "windSpeed": 1.82
      },
      {
       "t": "2026-12-06T14:00:00+02:00",
@@ -5628,13 +5619,23 @@
      },
      {
       "t": "2026-12-07T13:00:00+02:00",
-      "NO": 1.52,
-      "NO2": 3.92,
-      "NOX": 6.22,
-      "O3": 73.82,
-      "PM25": 4.64,
-      "windDir": 259.8,
-      "windSpeed": 7.86
+      "NO": 1.42,
+      "NO2": 3.78,
+      "NOX": 5.93,
+      "O3": 74.78,
+      "PM25": 4.37,
+      "windDir": 258.5,
+      "windSpeed": 7.88
+     },
+     {
+      "t": "2026-12-07T13:30:00+02:00",
+      "NO": 1.5,
+      "NO2": 4.8,
+      "NOX": 7.1,
+      "O3": 78.5,
+      "PM25": 2.6,
+      "windDir": 252.0,
+      "windSpeed": 7.3
      }
     ]
    },
@@ -6248,7 +6249,7 @@
    "apiStationId": 517,
    "name": "גדר בז\"ן/קישון",
    "measuredAt": "2026-12-07T13:25:00+02:00",
-   "ageMinutes": 16,
+   "ageMinutes": 18,
    "stale": false,
    "metrics": {
     "C6H6": {
