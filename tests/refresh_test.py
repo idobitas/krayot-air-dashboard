@@ -211,8 +211,103 @@ ok(E == {"kiryat_bialik_z4": 109, "kiryat_motzkin_z2": 110, "kiryat_binyamin": 3
          "kishon_mobile5": 155, "ref_neve_shaanan": 1, "ref_tivon": 7, "ref_nesher": 2, "arc_kiryat_ata_center": 3}, "verified envihaifa station map (517 -> 155)")
 ok(set(E) == set(fs.STATIONS) | set(fs.REF_STATIONS) | set(fs.ARCHIVE_ONLY) and len(set(E.values())) == len(E), "every Sviva station has exactly one envihaifa id")
 src = Path(fs.__file__).read_text(encoding="utf-8")
-ok("envihaifa.net/v1" not in src.split("ENVIHAIFA_STATIONS = {")[1] and src.count("ENVIHAIFA_STATIONS") == 1 and "ApiToken" not in src,
-   "live fetch stays Sviva-only: map unused, no envihaifa URL or token in the script")
+import re as _re
+ok(not _re.search(r"ApiToken [0-9a-f]{8}-[0-9a-f]{4}", src), "no envihaifa token is hard-coded in the script")
+ok(fs.ENV_BY_SVIVA == {380: 109, 382: 110, 97: 31, 499: 152, 92: 9, 517: 155, 86: 1, 137: 7, 87: 2, 88: 3}, f"Sviva id -> envihaifa id ({fs.ENV_BY_SVIVA})")
+
+# 15) v3.5.29 envihaifa fallback: Sviva first, dynamic token + 401 retry, Toluene filter, hard failure
+import contextlib, io
+class Resp:
+    def __init__(self, status=200, text="", js=None): self.status, self._text, self._js = status, text, js
+    async def __aenter__(self): return self
+    async def __aexit__(self, *a): return False
+    def raise_for_status(self):
+        if self.status >= 400: raise RuntimeError(f"HTTP {self.status}")
+    async def text(self): return self._text
+    async def json(self, content_type=None): return self._js
+class Sess:
+    def __init__(self, handler): self.handler, self.calls = handler, []
+    def get(self, url, headers=None, timeout=None):
+        self.calls.append((url, dict(headers or {}))); return self.handler(url, dict(headers or {}))
+page = lambda tok: f'<script>WebConfig.connectProperty = {{ "Authorization": \'ApiToken {tok}\', "url": \'api.envihaifa.net\' }}</script>'
+DOC = {"stationId": 110, "data": [{"datetime": "2026-12-11T10:05:00+02:00", "channels": [
+    {"name": "PM2.5", "value": 8.0, "valid": True, "units": "µg/m³"}, {"name": "TOLUEN", "value": 3.4, "valid": True, "units": "µg/m³"},
+    {"name": "WDD", "value": 213.0, "valid": True, "units": "DEG"}, {"name": "WDS", "value": 1.7, "valid": True, "units": "M/SEC"}]}]}
+pages = iter(["tok-old", "tok-new"])
+def handler(url, h):
+    if url == fs.ENVIHAIFA_PAGE: return Resp(text=page(next(pages)))
+    return Resp(401) if h.get("Authorization") == "ApiToken tok-old" else Resp(200, js=DOC)
+sess = Sess(handler); ec = fs.EnvihaifaClient(sess)
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+    r = run(ec.get_station_average(382, from_date=fs.today_il() - timedelta(days=1), to_date=fs.today_il(), timebase=5))
+pg = [u for u, _ in sess.calls if u == fs.ENVIHAIFA_PAGE]; api = [(u, h) for u, h in sess.calls if u != fs.ENVIHAIFA_PAGE]
+ok(len(pg) == 2 and len(api) == 2 and api[-1][1]["Authorization"] == "ApiToken tok-new", f"token read from the page at runtime; 401 -> fresh token, one retry ({len(pg)} pages, {len(api)} api calls)")
+ok("/stations/110/Average?" in api[0][0] and f"to={(fs.today_il() + timedelta(days=1)).isoformat()}T00:00:00" in api[0][0], "Sviva 382 -> envihaifa 110, 'to' covers all of today")
+ok("tok-" not in buf.getvalue(), "the token is never printed")
+p = fs.points_of(r)[0][1]
+ok(p == {"PM25": 8.0, "windDir": 213.0, "windSpeed": 1.7}, f"Toluene dropped on a non-Kishon station, aliases parsed ({p})")
+ok(fs.points_of(fs.envista_response(DOC, 517))[0][1].get("Toluene") == 3.4, "Kishon (517) keeps Toluene, like Sviva")
+always401 = Sess(lambda url, h: Resp(text=page("x")) if url == fs.ENVIHAIFA_PAGE else Resp(401))
+try:
+    run(fs.EnvihaifaClient(always401).get_station_average(382)); ok(False, "persistent 401 must raise")
+except RuntimeError as e:
+    ok("unauthorized" in str(e) and sum(1 for u, _ in always401.calls if u != fs.ENVIHAIFA_PAGE) == 2, "persistent 401: exactly one retry, then a clear error")
+ok(run(fs.EnvihaifaClient(Sess(lambda u, h: Resp(text=page("y")) if u == fs.ENVIHAIFA_PAGE else Resp(204))).get_station_average(517)).data == [],
+   "204 No Content -> empty answer (fetch_station then raises 'no valid data points')")
+
+class Cli:
+    def __init__(self, name, token_ok=True): self.name, self.token_ok, self.calls = name, token_ok, 0
+    async def generate_token(self):
+        if not self.token_ok: raise RuntimeError("Invalid JSON response")
+def mk_fetch(fail_on=()):
+    async def f(c):
+        c.calls += 1
+        if c.name in fail_on: raise RuntimeError(f"{c.name} down")
+        return c.name
+    return f
+with contextlib.redirect_stderr(io.StringIO()):
+    sv, ev = Cli("sviva"), Cli("env"); s = fs.Sources(sv, ev); run(s.start())
+    ok(run(s.run("x", mk_fetch())) == "sviva" and ev.calls == 0 and s.source_label(1) == "air.sviva.gov.il", "Sviva healthy -> Sviva only, envihaifa never called")
+    ok(run(s.run("y", mk_fetch(fail_on=("sviva",)))) == "env" and s.used_env == ["y"] and s.source_label(2) == "air.sviva.gov.il + envihaifa.net (fallback)",
+       "one Sviva station fails -> that station from envihaifa, labelled")
+    sv2, ev2 = Cli("sviva", token_ok=False), Cli("env"); s2 = fs.Sources(sv2, ev2); run(s2.start())
+    ok(run(s2.run("z", mk_fetch())) == "env" and sv2.calls == 0 and s2.source_label(1) == "envihaifa.net (fallback)", "Sviva token fails -> straight to envihaifa")
+    s4 = fs.Sources(Cli("sviva"), Cli("env")); run(s4.start())
+    try:
+        run(s4.run("w", mk_fetch(fail_on=("sviva", "env")))); ok(False, "both down must raise")
+    except RuntimeError as e:
+        ok("sviva" in str(e) and "envihaifa" in str(e), f"both sources down -> error names both ({e})")
+    # --refresh-4d: the fallback receives the same 4-day window
+    seen = {}
+    class EnvFake(Cli):
+        async def get_station_average(self, api_id, **kw):
+            seen.update(kw, api_id=api_id); return NS(data=recs(H1, 24, pm=12.0))
+    s3 = fs.Sources(Cli("sviva", token_ok=False), EnvFake("env")); run(s3.start())
+    rows3, st3 = run(s3.run("kiryat_motzkin_z2", lambda c: fs.fetch_station(c, "kiryat_motzkin_z2", 382, "x", [], False, days_back=fs.REFRESH_DAYS)))
+    ok(seen.get("api_id") == 382 and (fs.today_il() - seen["from_date"]).days == 4 and st3["apiStationId"] == 382,
+       "nightly 4-day refresh also falls back (same window; history keeps the Sviva id)")
+
+# 16) main(): both sources down -> non-zero exit, outputs untouched
+class Down:
+    def __init__(self, session): pass
+    async def generate_token(self): raise RuntimeError("down")
+    async def get_station_average(self, *a, **k): raise RuntimeError("down")
+class NoSess:
+    async def __aenter__(self): return self
+    async def __aexit__(self, *a): return False
+keep = (fs.SvivaAirClient, fs.EnvihaifaClient, getattr(fs.aiohttp, "ClientSession", None), fs.load_history, fs.OPEN_METEO, fs.OUT)
+with tempfile.TemporaryDirectory() as td:
+    fs.SvivaAirClient, fs.EnvihaifaClient = Down, Down
+    fs.aiohttp.ClientSession = NoSess
+    fs.load_history = lambda: {"stations": {}}
+    fs.OPEN_METEO = {}
+    fs.OUT = Path(td) / "live_krayot.json"
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        rc = run(fs.main())
+    ok(rc == 1 and not fs.OUT.exists(), f"Sviva AND envihaifa down -> exit 1, live_krayot.json untouched (rc={rc})")
+fs.SvivaAirClient, fs.EnvihaifaClient, cs, fs.load_history, fs.OPEN_METEO, fs.OUT = keep
+if cs is not None: fs.aiohttp.ClientSession = cs
 
 print(f"refresh: {passes} passed, {fails} failed")
 sys.exit(1 if fails else 0)

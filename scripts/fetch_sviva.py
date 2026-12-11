@@ -6,13 +6,18 @@ Outputs:
   data/history_90d.json   - rolling 90-day hourly archive (appended on every run, no duplicates)
 
 Run with --backfill to force re-pulling the full 90 days from the API.
+
+Source: air.sviva.gov.il first. Only when Sviva fails (token or a station's fetch) the same station is read
+from envihaifa.net's Envista API (same platform, verified 1:1 on 2026-12-10); see EnvihaifaClient / Sources.
 """
 import asyncio
 import json
 import math
+import re
 import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -125,7 +130,7 @@ CHANNELS = {
 # air.sviva.gov.il uses WD/WS/Toluene). Applied before CHANNELS; Sviva names pass through unchanged.
 CHANNEL_ALIASES = {"WDD": "WD", "WDS": "WS", "TOLUEN": "Toluene", "TOL": "Toluene"}
 
-# GROUNDWORK ONLY (not used by the live fetch, which stays Sviva-only): the same stations on
+# FALLBACK SOURCE (used only when Sviva fails, see Sources): the same stations on
 # api.envihaifa.net (Haifa Bay association's Envista). Verified 2026-12-11 against our 2026-12-10 hourly
 # history: every shared channel matched 1:1 (max |diff| 0.17 on one PM10 hour; units already ug/m3, CO mg/m3,
 # wind DEG + M/SEC; timestamps +02:00; 5-min base). 517 is envihaifa 155 "נחל הקישון" (115 "ניידת 5" sits at
@@ -142,6 +147,9 @@ ENVIHAIFA_STATIONS = {
     "ref_nesher": 2,               # 87
     "arc_kiryat_ata_center": 3,    # 88 "מרכז העיר"
 }
+# Sviva station id -> envihaifa id (what EnvihaifaClient looks up)
+ENV_BY_SVIVA = {api_id: ENVIHAIFA_STATIONS[k]
+                for d in (STATIONS, REF_STATIONS, ARCHIVE_ONLY) for k, (api_id, _) in d.items()}
 GAS_KEYS = ("PM25", "PM10", "CO", "C6H6", "SO2", "NOX", "NO2", "NO", "O3", "H2S", "Toluene")
 VALUE_KEYS = (*GAS_KEYS, "windDir", "windSpeed")
 
@@ -493,6 +501,117 @@ def ozone_8h(points, latest_t):
     return {"hourly": now, "daily": max(vals) if vals else None, "window": "8h"}
 
 
+ENVIHAIFA_PAGE = "https://envihaifa.net/"
+ENVIHAIFA_API = "https://api.envihaifa.net/v1/envista/"
+# the public site embeds an anonymous API token in its page config; read it at runtime, never store or print it
+ENVIHAIFA_TOKEN_RE = re.compile(r'"Authorization":\s*\'(ApiToken [0-9A-Za-z-]+)\'')
+ENVIHAIFA_HEADERS = {"User-Agent": "Mozilla/5.0", "Accept": "application/json",
+                     "Origin": "https://envihaifa.net", "Referer": "https://envihaifa.net/"}
+KISHON_SVIVA_ID = 517  # the only station where Sviva itself sends Toluene
+
+
+def _timeout(seconds):
+    ct = getattr(aiohttp, "ClientTimeout", None)
+    return ct(total=seconds) if ct else None
+
+
+def envista_response(doc, sviva_id):
+    """envihaifa JSON -> the same shape points_of()/covered_hours() read from SvivaAirClient.
+    Toluene is dropped everywhere except Kishon, so the channel set matches Sviva's."""
+    data = []
+    for d in (doc or {}).get("data") or []:
+        chans = []
+        for c in d.get("channels") or []:
+            name = c.get("name")
+            if CHANNELS.get(CHANNEL_ALIASES.get(name, name)) == "Toluene" and sviva_id != KISHON_SVIVA_ID:
+                continue
+            chans.append(SimpleNamespace(name=name, value=c.get("value"), valid=c.get("valid"), units=c.get("units")))
+        data.append(SimpleNamespace(datetime=d.get("datetime"), channels=chans))
+    return SimpleNamespace(data=data)
+
+
+class EnvihaifaClient:
+    """Read-only Envista client for envihaifa.net with SvivaAirClient's interface (Sviva station ids in)."""
+    name = "envihaifa.net"
+
+    def __init__(self, session):
+        self._session = session
+        self._auth = None
+
+    async def generate_token(self):
+        async with self._session.get(ENVIHAIFA_PAGE, headers={"User-Agent": "Mozilla/5.0"}, timeout=_timeout(30)) as r:
+            r.raise_for_status()
+            html = await r.text()
+        m = ENVIHAIFA_TOKEN_RE.search(html)
+        if not m:
+            raise RuntimeError("envihaifa: API token not found on the public page")
+        self._auth = m.group(1)
+
+    async def get_station_average(self, api_id, from_date=None, to_date=None, timebase=5):
+        env_id = ENV_BY_SVIVA.get(api_id)
+        if env_id is None:
+            raise RuntimeError(f"envihaifa: no mapping for Sviva station {api_id}")
+        start = from_date or today_il() - timedelta(days=REGULAR_DAYS)
+        end = (to_date or today_il()) + timedelta(days=1)  # Envista "to" is exclusive: include all of to_date
+        url = (f"{ENVIHAIFA_API}stations/{env_id}/Average?from={start.isoformat()}T00:00:00&to={end.isoformat()}T00:00:00"
+               f"&fromTimebase={timebase}&toTimebase={timebase}&timeBeginning=false&useBackWard=true"
+               "&includeSummary=false&roundType=1&unitid=-1&unitConversion=true")
+        for attempt in (1, 2):
+            if not self._auth:
+                await self.generate_token()
+            async with self._session.get(url, headers={**ENVIHAIFA_HEADERS, "Authorization": self._auth},
+                                         timeout=_timeout(120)) as r:
+                if r.status == 401:
+                    if attempt == 1:  # token rotated: re-read the page once and retry
+                        self._auth = None
+                        continue
+                    raise RuntimeError("envihaifa: unauthorized after a fresh token")
+                if r.status == 204:
+                    return SimpleNamespace(data=[])
+                r.raise_for_status()
+                doc = await r.json(content_type=None)
+            return envista_response(doc, api_id)
+        raise RuntimeError("envihaifa: unauthorized after a fresh token")
+
+
+class Sources:
+    """Sviva first; a station is read from envihaifa.net only after Sviva fails (token or that station)."""
+
+    def __init__(self, sviva, env):
+        self.sviva, self.env = sviva, env
+        self.sviva_ok = False
+        self.used_env = []
+
+    async def start(self):
+        try:
+            await self.sviva.generate_token()
+            self.sviva_ok = True
+        except Exception as exc:
+            print(f"FAIL Sviva token: {exc!r} -> envihaifa.net fallback for every station", file=sys.stderr)
+
+    async def run(self, label, fetch):
+        """fetch(client) -> result. Raises only when both sources fail."""
+        errors = []
+        if self.sviva_ok:
+            try:
+                return await fetch(self.sviva)
+            except Exception as exc:
+                errors.append(f"sviva {exc!r}")
+        try:
+            result = await fetch(self.env)
+        except Exception as exc:
+            errors.append(f"envihaifa {exc!r}")
+            raise RuntimeError("; ".join(errors)) from None
+        self.used_env.append(label)
+        print(f"FALLBACK {label}: read from envihaifa.net" + (f" ({errors[0]})" if errors else ""), file=sys.stderr)
+        return result
+
+    def source_label(self, n_total):
+        if not self.used_env:
+            return "air.sviva.gov.il"
+        return "envihaifa.net (fallback)" if len(self.used_env) >= n_total else "air.sviva.gov.il + envihaifa.net (fallback)"
+
+
 async def fetch_station(client, dash_id, api_id, name, hist_rows, backfill, days_back=REGULAR_DAYS, purged_out=None, now=None):
     if backfill:
         avg = await client.get_station_average(
@@ -601,18 +720,18 @@ async def main(force_backfill=False, force_refresh=False):
     refresh = refresh_due(history, force=force_refresh)
     days_back = REFRESH_DAYS if refresh else REGULAR_DAYS
     purged = defaultdict(set)
-    failures = 0  # Sviva stations that failed this run (live, reference, archive-only)
+    failures = 0  # stations that failed on BOTH sources this run (live, reference, archive-only)
     if refresh:
         print(f"Nightly refresh: re-reading {REFRESH_DAYS} days (QA/QC corrections)")
     async with aiohttp.ClientSession() as session:
-        client = SvivaAirClient(session)
-        await client.generate_token()
+        src = Sources(SvivaAirClient(session), EnvihaifaClient(session))
+        await src.start()
         for dash_id, (api_id, name) in STATIONS.items():
             existing = hist_stations.get(dash_id, {}).get("rows", [])
             need_backfill = force_backfill or coverage_days(existing) < WINDOW_DAYS - 5
             try:
-                rows, st = await fetch_station(client, dash_id, api_id, name, existing, need_backfill,
-                                               days_back=days_back, purged_out=purged[dash_id])
+                rows, st = await src.run(dash_id, lambda c, d=dash_id, a=api_id, n=name, e=existing, b=need_backfill:
+                                         fetch_station(c, d, a, n, e, b, days_back=days_back, purged_out=purged[d]))
                 hist_stations[dash_id] = {"apiStationId": api_id, "rows": rows}
                 stations.append(st)
                 times.append(parse_dt(st["measuredAt"]))
@@ -628,8 +747,11 @@ async def main(force_backfill=False, force_refresh=False):
             need_backfill = force_backfill or coverage_days(existing) < WINDOW_DAYS - 5
             try:
                 ref_pts = []
-                rows, roll = await fetch_reference(client, api_id, existing, need_backfill,
-                                                   days_back=days_back, purged_out=purged[ref_id], pts_out=ref_pts)
+
+                async def ref_fetch(c, a=api_id, e=existing, b=need_backfill, r=ref_id, out=ref_pts):
+                    out.clear()  # a failed Sviva attempt must not leave points behind
+                    return await fetch_reference(c, a, e, b, days_back=days_back, purged_out=purged[r], pts_out=out)
+                rows, roll = await src.run(ref_id, ref_fetch)
                 hist_stations[ref_id] = {"apiStationId": api_id, "rows": rows}
                 references.append({"id": ref_id, "apiStationId": api_id, "name": name, "rolling": roll, "_pts": ref_pts})
                 print(f"OK   {name} ({api_id}) rows={len(rows)}{' [backfill]' if need_backfill else ''}")
@@ -641,8 +763,8 @@ async def main(force_backfill=False, force_refresh=False):
             existing = hist_stations.get(arc_id, {}).get("rows", [])
             need_backfill = force_backfill or coverage_days(existing) < WINDOW_DAYS - 5
             try:
-                rows, _ = await fetch_reference(client, api_id, existing, need_backfill, keys=VALUE_KEYS,
-                                                days_back=days_back, purged_out=purged[arc_id])
+                rows, _ = await src.run(arc_id, lambda c, a=api_id, e=existing, b=need_backfill, r=arc_id:
+                                        fetch_reference(c, a, e, b, keys=VALUE_KEYS, days_back=days_back, purged_out=purged[r]))
                 hist_stations[arc_id] = {"apiStationId": api_id, "rows": rows}
                 print(f"OK   {name} ({api_id}) rows={len(rows)}{' [backfill]' if need_backfill else ''}")
             except Exception as exc:
@@ -658,7 +780,7 @@ async def main(force_backfill=False, force_refresh=False):
             except Exception as exc:
                 print(f"FAIL Open-Meteo @ {api_id}: {exc!r}", file=sys.stderr)
     if not stations:
-        print("No station data fetched; leaving output files untouched.", file=sys.stderr)
+        print("No station data fetched from Sviva NOR envihaifa.net; leaving output files untouched.", file=sys.stderr)
         return 1
     ts = max(times).isoformat()
     history["updated"] = max((r["t"] for k, s in hist_stations.items() if k in STATIONS for r in s["rows"][-1:]),
@@ -693,7 +815,8 @@ async def main(force_backfill=False, force_refresh=False):
         st.pop("_pts", None)
     order = list(STATIONS)
     stations.sort(key=lambda st: order.index(st["id"]) if st["id"] in order else len(order))
-    doc = {"timestamp": ts, "source": "air.sviva.gov.il", "units": "ug/m3 (CO ppm), wind m/s & deg",
+    doc = {"timestamp": ts, "source": src.source_label(len(STATIONS) + len(REF_STATIONS) + len(ARCHIVE_ONLY)),
+           "units": "ug/m3 (CO ppm), wind m/s & deg",
            "stations": stations, "references": references}
     OUT.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Wrote {OUT.name} and {HISTORY.relative_to(ROOT)} ({len(stations)} stations)")
