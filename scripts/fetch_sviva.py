@@ -121,6 +121,27 @@ CHANNELS = {
     "NOX": "NOX", "NO2": "NO2", "NO": "NO", "O3": "O3", "H2S": "H2S", "Toluene": "Toluene",
     "WD": "windDir", "WS": "windSpeed",
 }
+# Envista channel names that differ between deployments (envihaifa.net uses WDD/WDS/TOLUEN/TOL where
+# air.sviva.gov.il uses WD/WS/Toluene). Applied before CHANNELS; Sviva names pass through unchanged.
+CHANNEL_ALIASES = {"WDD": "WD", "WDS": "WS", "TOLUEN": "Toluene", "TOL": "Toluene"}
+
+# GROUNDWORK ONLY (not used by the live fetch, which stays Sviva-only): the same stations on
+# api.envihaifa.net (Haifa Bay association's Envista). Verified 2026-12-11 against our 2026-12-10 hourly
+# history: every shared channel matched 1:1 (max |diff| 0.17 on one PM10 hour; units already ug/m3, CO mg/m3,
+# wind DEG + M/SEC; timestamps +02:00; 5-min base). 517 is envihaifa 155 "נחל הקישון" (115 "ניידת 5" sits at
+# the same spot but had no data). envihaifa also sends Toluene at 382/97/499, which Sviva does not.
+ENVIHAIFA_STATIONS = {
+    "kiryat_bialik_z4": 109,       # 380 "דרום"
+    "kiryat_motzkin_z2": 110,      # 382 "נווה גנים"
+    "kiryat_binyamin": 31,         # 97 "קריית בנימין"
+    "kiryat_haim_regavim": 152,    # 499 "קריית חיים - מערבית"
+    "kiryat_yam_z1": 9,            # 92 "קריית ים"
+    "kishon_mobile5": 155,         # 517 "נחל הקישון"
+    "ref_neve_shaanan": 1,         # 86
+    "ref_tivon": 7,                # 137
+    "ref_nesher": 2,               # 87
+    "arc_kiryat_ata_center": 3,    # 88 "מרכז העיר"
+}
 GAS_KEYS = ("PM25", "PM10", "CO", "C6H6", "SO2", "NOX", "NO2", "NO", "O3", "H2S", "Toluene")
 VALUE_KEYS = (*GAS_KEYS, "windDir", "windSpeed")
 
@@ -182,7 +203,7 @@ def points_of(avg_resp):
             continue
         vals = {}
         for ch in p.channels or []:
-            key = CHANNELS.get(ch.name)
+            key = CHANNELS.get(CHANNEL_ALIASES.get(ch.name, ch.name))
             if key and ch.valid and ch.value is not None and ch.value >= 0:
                 vals[key] = round(to_dashboard_units(key, ch.value, ch.units), 3)
         if vals:

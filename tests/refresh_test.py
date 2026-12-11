@@ -193,5 +193,26 @@ ok(sts[1]["rolling"]["hourly"]["to"] == e1.isoformat() and sts[1]["rolling"]["ho
 ok(sts[2]["rolling"]["latest"] == far.isoformat(), "a station lagging > 30 min keeps its own end (flagged by the detector)")
 ok(all("_pts" not in x for x in sts + refs), "private _pts never reach live_krayot.json")
 
+# 14) envihaifa groundwork: channel aliases parse to the same keys/units; verified station map; live stays Sviva-only
+def env_resp(t, chans):
+    return NS(data=[NS(datetime=t.isoformat(), channels=[NS(name=n, value=v, valid=True, units=u) for n, v, u in chans])])
+t0 = datetime(2026, 12, 10, 10, 5, tzinfo=il)
+p = fs.points_of(env_resp(t0, [("WDD", 213.0, "DEG"), ("WDS", 1.7, "M/SEC"), ("TOLUEN", 3.4, "µg/m³"), ("PM2.5", 8.0, "µg/m³"),
+                               ("CO", 1.145, "mg/m³"), ("NOX", 9.6, "µg/m³")]))
+v = p[0][1] if p else {}
+ok(v.get("windDir") == 213.0 and v.get("windSpeed") == 1.7, f"WDD/WDS -> windDir/windSpeed ({v})")
+ok(v.get("Toluene") == 3.4 and fs.points_of(env_resp(t0, [("TOL", 2.6, "µg/m³")]))[0][1] == {"Toluene": 2.6}, "TOLUEN / TOL -> Toluene")
+ok(v.get("PM25") == 8.0 and v.get("NOX") == 9.6 and v.get("CO") == 1.0, f"envihaifa ug/m³ untouched, CO mg/m³ -> 1 ppm ({v})")
+sv = fs.points_of(env_resp(t0, [("WD", 213.0, "deg"), ("WS", 1.7, "m/s"), ("Toluene", 3.4, "µg/m³")]))[0][1]
+ok(sv == {"windDir": 213.0, "windSpeed": 1.7, "Toluene": 3.4}, f"Sviva channel names still parse unchanged ({sv})")
+ok(fs.points_of(env_resp(t0, [("TEMP", 14.8, "DEGC"), ("RH", 67.0, "%")])) == [], "unmapped envihaifa channels (TEMP/RH) are ignored")
+E = fs.ENVIHAIFA_STATIONS
+ok(E == {"kiryat_bialik_z4": 109, "kiryat_motzkin_z2": 110, "kiryat_binyamin": 31, "kiryat_haim_regavim": 152, "kiryat_yam_z1": 9,
+         "kishon_mobile5": 155, "ref_neve_shaanan": 1, "ref_tivon": 7, "ref_nesher": 2, "arc_kiryat_ata_center": 3}, "verified envihaifa station map (517 -> 155)")
+ok(set(E) == set(fs.STATIONS) | set(fs.REF_STATIONS) | set(fs.ARCHIVE_ONLY) and len(set(E.values())) == len(E), "every Sviva station has exactly one envihaifa id")
+src = Path(fs.__file__).read_text(encoding="utf-8")
+ok("envihaifa.net/v1" not in src.split("ENVIHAIFA_STATIONS = {")[1] and src.count("ENVIHAIFA_STATIONS") == 1 and "ApiToken" not in src,
+   "live fetch stays Sviva-only: map unused, no envihaifa URL or token in the script")
+
 print(f"refresh: {passes} passed, {fails} failed")
 sys.exit(1 if fails else 0)
