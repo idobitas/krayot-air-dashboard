@@ -1,0 +1,95 @@
+name: Krayot Air Dashboard UPDATE
+
+# Daily health check at 22:00 Asia/Jerusalem. Fails (=> one GitHub e-mail) ONLY when live_krayot.json is
+# stale (> 90 min) or an "Update air data" run failed in the last 24 h.
+on:
+  schedule:
+    # 19:00 UTC = 22:00 in summer (IDT, UTC+3); 20:00 UTC = 22:00 in winter (IST, UTC+2).
+    # The hour gate below lets exactly one of the two through each day.
+    - cron: "0 19,20 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: daily-summary
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run only at 22:00 Israel time (scheduled runs)
+        id: gate
+        run: |
+          H=$(TZ=Asia/Jerusalem date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$H" != "22" ]; then
+            echo "Israel hour is $H, not 22 -> nothing to do"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - name: Health check
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          F=live_krayot.json
+          fail=0
+          reasons=()
+
+          # 1) live data freshness + source
+          ts=$(jq -r '.timestamp // empty' "$F" 2>/dev/null || true)
+          src=$(jq -r '.source // "unknown"' "$F" 2>/dev/null || echo "unknown")
+          now=$(date +%s)
+          if [ -n "$ts" ] && t=$(date -d "$ts" +%s 2>/dev/null); then
+            age=$(( (now - t) / 60 ))
+          else
+            age=-1
+          fi
+          if [ "$age" -lt 0 ]; then
+            fail=1; reasons+=("live_krayot.json timestamp missing or invalid ('$ts')")
+          elif [ "$age" -gt 90 ]; then
+            fail=1; reasons+=("live data is stale: ${age} min old (> 90)")
+          fi
+
+          # 2) "Update air data" runs in the last 24 h (finished runs only)
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          concl=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/actions/workflows/update_air.yml/runs" \
+                    -f created=">=${since}" -f per_page=100 --paginate \
+                    --jq '.workflow_runs[] | select(.status == "completed") | .conclusion') || {
+            fail=1; reasons+=("could not query GitHub Actions API"); concl=""; }
+          okn=$(printf '%s\n' "$concl" | grep -cx 'success' || true)
+          badn=$(printf '%s\n' "$concl" | grep -cxE 'failure|timed_out|startup_failure' || true)
+          othern=$(printf '%s\n' "$concl" | grep -cvxE 'success|failure|timed_out|startup_failure|' || true)
+          if [ "$badn" -gt 0 ]; then
+            fail=1; reasons+=("${badn} 'Update air data' run(s) failed in the last 24 h")
+          fi
+
+          # 3) summary (log + job summary)
+          status=$([ "$fail" -eq 0 ] && echo "✅ OK" || echo "❌ PROBLEM")
+          {
+            echo "## Krayot Air Dashboard – daily check ($(TZ=Asia/Jerusalem date '+%Y-%m-%d %H:%M') Israel)"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Status | ${status} |"
+            echo "| Latest live timestamp | ${ts:-—} |"
+            echo "| Age | ${age} min |"
+            echo "| Source | ${src} |"
+            echo "| Update air data (24 h) | ${okn} succeeded · ${badn} failed · ${othern} other (cancelled/skipped) |"
+            if [ "${#reasons[@]}" -gt 0 ]; then
+              echo ""
+              for r in "${reasons[@]}"; do echo "- ${r}"; done
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          exit "$fail"
