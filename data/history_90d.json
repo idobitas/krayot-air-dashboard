@@ -1,7 +1,7 @@
 {
 "updated": "2026-12-17T01:00:00+02:00",
 "windowDays": 90,
-"lastRefreshDate": "2026-12-16",
+"lastRefreshDate": "2026-12-17",
 "resolution": "hourly (complete hours only)",
 "units": "ug/m3 (CO ppm), wind m/s & deg",
 "stations": {
@@ -18826,7 +18826,6 @@
 {"t":"2026-12-17T01:00:00+02:00","PM25":6.08}
 ]},
 "om_kiryat_bialik_z4": {"apiStationId": "open-meteo@380", "rows": [
-{"t":"2026-09-18T02:00:00+02:00","windSpeed":1.1,"windDir":263.0},
 {"t":"2026-09-18T03:00:00+02:00","windSpeed":1.1,"windDir":231.5},
 {"t":"2026-09-18T04:00:00+02:00","windSpeed":1.66,"windDir":226.0},
 {"t":"2026-09-18T05:00:00+02:00","windSpeed":2.69,"windDir":229.0},
@@ -20985,10 +20984,10 @@
 {"t":"2026-12-16T22:00:00+02:00","windSpeed":1.68,"windDir":143.0},
 {"t":"2026-12-16T23:00:00+02:00","windSpeed":1.63,"windDir":139.5},
 {"t":"2026-12-17T00:00:00+02:00","windSpeed":1.71,"windDir":141.5},
-{"t":"2026-12-17T01:00:00+02:00","windSpeed":1.82,"windDir":148.5}
+{"t":"2026-12-17T01:00:00+02:00","windSpeed":1.82,"windDir":148.5},
+{"t":"2026-12-17T02:00:00+02:00","windSpeed":1.73,"windDir":154.5}
 ]},
 "om_kiryat_haim_regavim": {"apiStationId": "open-meteo@499", "rows": [
-{"t":"2026-09-18T02:00:00+02:00","windSpeed":1.1,"windDir":263.0},
 {"t":"2026-09-18T03:00:00+02:00","windSpeed":1.1,"windDir":231.5},
 {"t":"2026-09-18T04:00:00+02:00","windSpeed":1.66,"windDir":226.0},
 {"t":"2026-09-18T05:00:00+02:00","windSpeed":2.69,"windDir":229.0},
@@ -23147,7 +23146,8 @@
 {"t":"2026-12-16T22:00:00+02:00","windSpeed":1.6,"windDir":145.0},
 {"t":"2026-12-16T23:00:00+02:00","windSpeed":1.67,"windDir":136.0},
 {"t":"2026-12-17T00:00:00+02:00","windSpeed":1.84,"windDir":137.0},
-{"t":"2026-12-17T01:00:00+02:00","windSpeed":2.03,"windDir":142.0}
+{"t":"2026-12-17T01:00:00+02:00","windSpeed":2.03,"windDir":142.0},
+{"t":"2026-12-17T02:00:00+02:00","windSpeed":1.81,"windDir":157.0}
 ]},
 "arc_kiryat_ata_center": {"apiStationId": 88, "rows": [
 {"t":"2026-09-18T02:00:00+02:00","PM25":8.24,"PM10":22.16,"CO":0.6,"SO2":3.84,"NOX":16.97,"NO2":15.73,"NO":0.81,"O3":44.11,"windDir":150.3,"windSpeed":0.78},
