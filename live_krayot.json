@@ -1,5 +1,5 @@
 {
- "timestamp": "2026-12-30T20:00:00+02:00",
+ "timestamp": "2026-12-30T20:10:00+02:00",
  "source": "envihaifa.net (fallback)",
  "units": "ug/m3 (CO ppm), wind m/s & deg",
  "stations": [
@@ -8,7 +8,7 @@
    "apiStationId": 380,
    "name": "קריית ביאליק",
    "measuredAt": "2026-12-30T20:00:00+02:00",
-   "ageMinutes": 11,
+   "ageMinutes": 21,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -1166,7 +1166,7 @@
    "apiStationId": 382,
    "name": "קריית מוצקין",
    "measuredAt": "2026-12-30T20:00:00+02:00",
-   "ageMinutes": 11,
+   "ageMinutes": 21,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -2307,7 +2307,7 @@
    "apiStationId": 97,
    "name": "קריית אתא/בנימין",
    "measuredAt": "2026-12-30T20:00:00+02:00",
-   "ageMinutes": 11,
+   "ageMinutes": 21,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -3706,7 +3706,7 @@
    "apiStationId": 499,
    "name": "קריית חיים",
    "measuredAt": "2026-12-30T20:00:00+02:00",
-   "ageMinutes": 11,
+   "ageMinutes": 21,
    "stale": false,
    "metrics": {
     "PM25": {
@@ -5105,37 +5105,37 @@
    "id": "kiryat_yam_z1",
    "apiStationId": 92,
    "name": "קריית ים",
-   "measuredAt": "2026-12-30T20:00:00+02:00",
+   "measuredAt": "2026-12-30T20:10:00+02:00",
    "ageMinutes": 11,
    "stale": false,
    "metrics": {
     "PM25": {
-     "hourly": 5.54,
-     "daily": 6.49,
+     "hourly": 6.32,
+     "daily": 6.47,
      "monthly": 12.41,
      "monthlyReal": true
     },
     "NOX": {
-     "hourly": 8.99,
-     "daily": 14.46,
+     "hourly": 9.05,
+     "daily": 14.33,
      "monthly": 19.51,
      "monthlyReal": true
     },
     "NO2": {
-     "hourly": 7.07,
-     "daily": 12.2,
+     "hourly": 7.17,
+     "daily": 12.07,
      "monthly": 16.41,
      "monthlyReal": true
     },
     "NO": {
-     "hourly": 1.26,
+     "hourly": 1.24,
      "daily": 1.48,
      "monthly": 2.03,
      "monthlyReal": true
     },
     "O3": {
-     "hourly": 78.67,
-     "daily": 78.67,
+     "hourly": 78.79,
+     "daily": 78.79,
      "monthly": 60.92,
      "monthlyReal": true,
      "window": "8h"
@@ -5143,37 +5143,37 @@
    },
    "last5m": {
     "windSpeed": 4.3,
-    "windDir": 287.0,
-    "NOX": 9.0,
-    "NO": 1.0,
-    "NO2": 7.5,
-    "O3": 81.5,
-    "PM25": 8.2
+    "windDir": 279.0,
+    "NOX": 7.0,
+    "NO": 0.8,
+    "NO2": 5.8,
+    "O3": 83.9,
+    "PM25": 8.3
    },
    "last30m": {
-    "PM25": 7.44,
+    "PM25": 7.6,
     "PM10": null,
     "CO": null,
     "C6H6": null,
     "SO2": null,
-    "NOX": 9.9,
-    "NO2": 7.7,
-    "NO": 1.44,
-    "O3": 80.24,
+    "NOX": 10.37,
+    "NO2": 8.17,
+    "NO": 1.46,
+    "O3": 80.61,
     "H2S": null,
     "Toluene": null,
-    "windDir": 277.9,
-    "windSpeed": 4.59,
+    "windDir": 278.3,
+    "windSpeed": 4.51,
     "history24h": [
      {
       "t": "2026-12-29T20:00:00+02:00",
-      "NO": 2.06,
-      "NO2": 28.16,
-      "NOX": 31.36,
-      "O3": 37.7,
-      "PM25": 11.82,
-      "windDir": 105.6,
-      "windSpeed": 2.34
+      "NO": 2.7,
+      "NO2": 30.43,
+      "NOX": 34.6,
+      "O3": 35.8,
+      "PM25": 12.7,
+      "windDir": 107.7,
+      "windSpeed": 2.37
      },
      {
       "t": "2026-12-29T20:30:00+02:00",
@@ -5648,12 +5648,12 @@
      {
       "t": "2026-12-30T20:00:00+02:00",
       "NO": 1.0,
-      "NO2": 7.5,
-      "NOX": 9.0,
-      "O3": 81.5,
-      "PM25": 8.2,
-      "windDir": 287.0,
-      "windSpeed": 4.3
+      "NO2": 7.07,
+      "NOX": 8.57,
+      "O3": 82.47,
+      "PM25": 8.23,
+      "windDir": 284.3,
+      "windSpeed": 4.57
      }
     ]
    },
@@ -6265,7 +6265,7 @@
    "apiStationId": 517,
    "name": "גדר בז\"ן/קישון",
    "measuredAt": "2026-12-30T20:00:00+02:00",
-   "ageMinutes": 11,
+   "ageMinutes": 21,
    "stale": false,
    "metrics": {
     "C6H6": {
