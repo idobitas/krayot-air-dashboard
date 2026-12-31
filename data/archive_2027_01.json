@@ -1,14 +1,44 @@
 {
-"updated": null,
+"updated": "2027-01-01T00:00:00+02:00",
 "month": "2027-01",
 "resolution": "hourly (complete hours only)",
 "units": "ug/m3 (CO ppm), wind m/s & deg",
 "stations": {
+"arc_kiryat_ata_center": {"apiStationId": 88, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","PM25":21.68,"PM10":28.18,"CO":0.67,"SO2":4.01,"NOX":14.01,"NO2":11.66,"NO":1.51,"O3":54.08,"windDir":139.7,"windSpeed":0.91}
+]},
+"kiryat_bialik_z4": {"apiStationId": 380, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","windDir":246.0,"windSpeed":0.16,"PM25":23.16,"PM10":33.82,"NOX":25.67,"NO":1.62,"NO2":23.2}
+]},
+"kiryat_binyamin": {"apiStationId": 97, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","SO2":3.32,"PM10":37.41,"PM25":29.82,"windDir":108.2,"windSpeed":1.75,"C6H6":1.59,"NOX":18.18,"NO":0.85,"NO2":16.88}
+]},
+"kiryat_haim_regavim": {"apiStationId": 499, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","windDir":146.9,"windSpeed":0.88,"C6H6":1.63,"SO2":1.9,"PM10":38.08,"NOX":33.76,"NO":0.86,"NO2":32.45,"PM25":24.27}
+]},
+"kiryat_motzkin_z2": {"apiStationId": 382, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","NOX":48.54,"NO":5.27,"NO2":40.46,"O3":10.71,"C6H6":1.73}
+]},
+"kiryat_yam_z1": {"apiStationId": 92, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","windSpeed":1.99,"windDir":138.5,"NOX":43.02,"NO":2.09,"NO2":39.82,"O3":21.59,"PM25":22.5}
+]},
+"kishon_mobile5": {"apiStationId": 517, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","C6H6":1.28,"Toluene":1.67}
+]},
 "om_kiryat_bialik_z4": {"apiStationId": "open-meteo@380", "rows": [
 {"t":"2027-01-01T00:00:00+02:00","windSpeed":1.56,"windDir":172.5}
 ]},
 "om_kiryat_haim_regavim": {"apiStationId": "open-meteo@499", "rows": [
 {"t":"2027-01-01T00:00:00+02:00","windSpeed":1.5,"windDir":116.0}
+]},
+"ref_nesher": {"apiStationId": 87, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","PM25":6.29}
+]},
+"ref_neve_shaanan": {"apiStationId": 86, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","PM25":10.05}
+]},
+"ref_tivon": {"apiStationId": 137, "rows": [
+{"t":"2027-01-01T00:00:00+02:00","PM25":7.66}
 ]}
 }
 }
