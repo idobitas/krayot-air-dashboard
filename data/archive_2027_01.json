@@ -26,10 +26,12 @@
 {"t":"2027-01-01T00:00:00+02:00","C6H6":1.28,"Toluene":1.67}
 ]},
 "om_kiryat_bialik_z4": {"apiStationId": "open-meteo@380", "rows": [
-{"t":"2027-01-01T00:00:00+02:00","windSpeed":1.56,"windDir":172.5}
+{"t":"2027-01-01T00:00:00+02:00","windSpeed":1.43,"windDir":155.0},
+{"t":"2027-01-01T01:00:00+02:00","windSpeed":1.48,"windDir":156.0}
 ]},
 "om_kiryat_haim_regavim": {"apiStationId": "open-meteo@499", "rows": [
-{"t":"2027-01-01T00:00:00+02:00","windSpeed":1.5,"windDir":116.0}
+{"t":"2027-01-01T00:00:00+02:00","windSpeed":1.4,"windDir":111.5},
+{"t":"2027-01-01T01:00:00+02:00","windSpeed":1.58,"windDir":108.5}
 ]},
 "ref_nesher": {"apiStationId": 87, "rows": [
 {"t":"2027-01-01T00:00:00+02:00","PM25":6.29}
